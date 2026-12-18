@@ -12,6 +12,7 @@ export default function ContinueWatching({ currentProfile, type, onResume }) {
       id: content.id,
       contentId: content.id,
       episodeId: item.episode?.id || null,
+      requiresPlaybackToken: Boolean(item.episode?.requiresPlaybackToken || content.requiresPlaybackToken),
       title: content.title,
       image: content.thumbnailUrl || '/assets/baobab.png',
       type: content.type,

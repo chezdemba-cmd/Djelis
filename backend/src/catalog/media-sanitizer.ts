@@ -1,3 +1,5 @@
+import { coverUrl, needsToken } from "./volume-media";
+
 /**
  * Retire toute référence à l'emplacement réel du média avant d'envoyer un
  * contenu à un client. La lecture passe obligatoirement par POST /stream/token,
@@ -9,9 +11,11 @@ export function stripMediaRefs<T extends Record<string, any>>(content: T): T {
   const { trailerCfId, ...rest } = content as Record<string, any>;
   const out: Record<string, any> = { ...rest, hasMedia: Boolean(trailerCfId) };
 
-  // Pour les pistes audio ou le contenu gratuit, on expose l'URL directe du média
-  // afin que les lecteurs audio (balise <audio>, MiniPlayer, mobile) puissent la lire instantanément.
-  if (content.type === "AUDIO" || !content.isPremium) {
+  if (content.thumbnailUrl) out.thumbnailUrl = coverUrl(content.thumbnailUrl);
+  if (needsToken(trailerCfId)) {
+    out.requiresPlaybackToken = true;
+    out.audioUrl = null;
+  } else if (content.type === "AUDIO" || !content.isPremium) {
     out.audioUrl = trailerCfId || null;
   }
 
@@ -23,7 +27,10 @@ export function stripMediaRefs<T extends Record<string, any>>(content: T): T {
         ...epRest,
         hasMedia: Boolean(cfStreamId),
       };
-      if (content.type === "AUDIO" || !content.isPremium) {
+      if (needsToken(cfStreamId)) {
+        epOut.requiresPlaybackToken = true;
+        epOut.audioUrl = null;
+      } else if (content.type === "AUDIO" || !content.isPremium) {
         epOut.audioUrl = cfStreamId || null;
       }
       return epOut;

@@ -386,7 +386,8 @@ export async function getAudioCatalog() {
           tag: item.category?.name || "Audio",
           year: item.publishedAt ? new Date(item.publishedAt).getFullYear().toString() : "2026",
           image: item.thumbnailUrl || '/assets/anansi.png',
-          audioUrl: item.audioUrl || resolveFallbackAudio(item.title, item.slug),
+          requiresPlaybackToken: Boolean(item.requiresPlaybackToken),
+          audioUrl: item.requiresPlaybackToken ? null : item.audioUrl || resolveFallbackAudio(item.title, item.slug),
           youtubeId: item.youtubeId || item.youtube_id || null,
           isClip: Boolean(item.youtubeId || item.youtube_id),
         }));

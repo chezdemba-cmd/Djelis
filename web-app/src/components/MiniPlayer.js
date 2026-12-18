@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useMediaProgress } from "../hooks/useMediaProgress";
 
-export default function MiniPlayer({ audioItem, onClose, currentProfile }) {
+export default function MiniPlayer({ audioItem, onClose, currentProfile, onPlaybackError }) {
   const audioRef = useRef(null);
   useMediaProgress(audioRef, audioItem?.id, null, currentProfile?.id || null);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -89,7 +89,7 @@ export default function MiniPlayer({ audioItem, onClose, currentProfile }) {
           image: audioItem.image || '/assets/anansi.png',
           type: 'Audio',
           progress: prog,
-          audioUrl: audioItem.audioUrl
+          audioUrl: audioItem.requiresPlaybackToken ? undefined : audioItem.audioUrl
         }));
       }
     }
@@ -137,8 +137,11 @@ export default function MiniPlayer({ audioItem, onClose, currentProfile }) {
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
-        onError={(e) => {
-          console.warn("Audio element error on src:", audioItem.audioUrl, e);
+        onError={() => {
+          if (audioItem.requiresPlaybackToken) {
+            onPlaybackError?.();
+            return;
+          }
           if (audioRef.current && !audioRef.current.src.includes('/assets/audio/')) {
             const fallback = '/assets/audio/diarabi.mp3';
             console.log("MiniPlayer: basculement automatique sur le fallback audio local:", fallback);

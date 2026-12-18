@@ -12,6 +12,8 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { stripMediaRefs } from "./media-sanitizer";
+import { needsToken, volumePlayback } from "./volume-media";
 
 const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "media";
 // Durée de validité de l'URL signée renvoyée au lecteur (assez pour un long-métrage).
@@ -131,7 +133,11 @@ export class StreamController {
       take: 10,
     });
 
-    return history;
+    return history.map(({ content, episode, ...row }) => {
+      const safe = stripMediaRefs({ ...content, episodes: episode ? [episode] : [] });
+      const { episodes, ...item } = safe;
+      return { ...row, content: item, episode: episodes[0] || null };
+    });
   }
 
   @UseGuards(JwtAuthGuard)
@@ -142,6 +148,10 @@ export class StreamController {
     @Body("content_id") contentId: string,
     @Body("episode_id") episodeId?: string
   ) {
+    if (typeof contentId !== "string" || !UUID_RE.test(contentId) ||
+        (episodeId != null && (typeof episodeId !== "string" || !UUID_RE.test(episodeId)))) {
+      throw new HttpException("Identifiant invalide", HttpStatus.BAD_REQUEST);
+    }
     // Vérification des droits d'accès
     const user = await this.prisma.user.findUnique({
       where: { id: req.user.id },
@@ -262,6 +272,8 @@ export class StreamController {
    * - URL externe (échantillons de démo, autre CDN) -> renvoyée telle quelle.
    */
   private async signPlaybackUrl(ref: string): Promise<string> {
+    const local = volumePlayback(ref);
+    if (local) return local;
     const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
     const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -274,6 +286,9 @@ export class StreamController {
         );
         objectPath = m ? decodeURIComponent(m[1]) : null;
       } else {
+        if (needsToken(ref)) {
+          throw new HttpException("Média indisponible", HttpStatus.SERVICE_UNAVAILABLE);
+        }
         // Média hébergé ailleurs (échantillons) : rien à signer.
         return ref;
       }
