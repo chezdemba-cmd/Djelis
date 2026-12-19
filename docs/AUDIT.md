@@ -1,0 +1,117 @@
+﻿# Audit technique — Djeli’S
+
+12 novembre 2026. Audit local du code web, API et mobile, accompagné d'une migration modulaire du web. Les quatre P1 ci-dessous décrivent les constats initiaux et ont ensuite été corrigés dans le code ; les P2 restent ouverts. La validation en sandbox et sur la configuration distante reste nécessaire. P1 = prioritaire avant une ouverture avec paiements/droits commerciaux ; P2 = prochaine itération.
+
+Complément du 18 décembre 2026. La lecture protégée du volume Hostinger utilise un lien signé valable une heure, délivré après les contrôles du serveur. Le mode de lancement donne accès aux titres classés audio aux comptes connectés, même si le support est un MP4 premium. Le lecteur évite le repli de démonstration pour ces médias. Voir [le suivi de migration et les contrôles](AUDIT-HOSTINGER-2026-12-17.md).
+
+## Corrections des quatre P1
+
+| Point initial | Correction livrée | Vérification |
+| --- | --- | --- |
+| Statut de paiement non signé | Vérification serveur CinetPay v2 et Wave ; contrôle identifiant, référence, montant, devise, passerelle et site ; erreurs fournisseur sans consommation du paiement | Faux statut, mauvaise devise/montant/site/passerelle/référence, panne et réponse intermédiaire testés |
+| DTO effacé au runtime | Classes RegisterDto/LoginDto concrètes héritant de DeviceDto décoré ; même configuration globale dans les tests HTTP et l'e2e | Rejets HTTP 400 sur les quatre handlers ; champs appareil et en-têtes existants préservés |
+| Webhooks concurrents | Mise à jour conditionnelle PENDING dans la même transaction que l'abonnement/location ; doublons acquittés sans nouvelle activation | Deux callbacks concurrents, répétition, location et rollback testés avec une simulation transactionnelle |
+| Pays absent/non fiable | Recherche des restrictions même sans pays ; refus si pays inconnu/interdit ; en-tête Vercel seulement sur Vercel, sinon cf-ipcountry d'un pair explicitement autorisé | Pays permis/interdit/absent/invalide, en-têtes forgés, proxy immédiat et média mondial testés |
+
+La compatibilité Wave a aussi été corrigée : HMAC de timestamp + corps brut sans point séparateur, événement imbriqué dans data, client_reference à la création et persistance du checkout ID. Les réponses non terminales restent PENDING, les erreurs de vérification renvoient une erreur réessayable, les montants/devises incompatibles n'activent rien.
+
+Validation après correction : **8 suites, 99 tests réussis**, lint backend sur les fichiers concernés et build backend réussis. La métadonnée compilée contient désormais RegisterDto/LoginDto plutôt que Object. Le contrôle des frontières web passe. Les vérifications web de la première livraison sont détaillées plus bas.
+
+Limites : les appels fournisseurs sont simulés dans les tests, sans transaction réelle. La concurrence et le rollback sont validés avec un double transactionnel ; ils n'ont pas été exercés sur PostgreSQL réel. Docker ne dispose pas d'un moteur joignable ici. La nouvelle configuration GEO_TRUSTED_PROXY_IPS est documentée dans backend/.env.example ; aucun réglage de production n'a été modifié. Aucun changement de schéma ni migration SQL n'est nécessaire.
+
+Sources techniques consultées : [webhooks Wave](https://docs.wave.com/webhook), [Checkout Wave](https://docs.wave.com/checkout), [en-têtes Vercel](https://vercel.com/docs/headers/request-headers). L'URL historique de [vérification CinetPay v2](https://docs.cinetpay.com/api/1.0-fr/checkout/verification) renvoyait une erreur 502 pendant cette intervention : l'adaptateur conserve le contrat v2 déjà utilisé par ce dépôt et reste à confronter à une réponse sandbox du compte marchand.
+
+## Constats initiaux (historique)
+
+### P1 — Décision de paiement fondée sur un champ non signé
+
+Références : `backend/src/payments/payments.service.ts:359`, `backend/src/payments/webhook-signature.ts:84`.
+
+Le service CinetPay décide du succès à partir de `body.status`. Ce champ ne figure pas dans `CINETPAY_HMAC_FIELDS`. Un contrôle local a confirmé que remplacer FAILED par ACCEPTED laisse la charge HMAC strictement identique. Une notification valide interceptée ou rejouée pourrait donc porter un état modifié sans invalider cette vérification ; l'exploitation dépend de l'accès à une notification valide et de son état en base.
+
+Action : confirmer le paiement par une interrogation serveur de la passerelle et comparer état, identifiant, montant et devise avant activation. Les formats réels Wave/CinetPay nécessitent également un test sandbox : les tests existants construisent eux-mêmes les signatures selon le code et ne prouvent pas la compatibilité fournisseur. Aucun protocole externe n'a été vérifié pendant cet audit.
+
+### P1 — Validation DTO contournée par les types intersections
+
+Références : `backend/src/auth/auth.controller.ts:23`, `:44`, `:65`, `:86` ; `backend/src/bootstrap.ts`.
+
+Les paramètres sont typés `RegisterDto & {...}` ou `LoginDto & {...}`. La compilation émet `design:paramtypes: [Object, ...]` pour ces quatre handlers, constat vérifié dans `backend/dist/src/auth/auth.controller.js`. Le ValidationPipe ne dispose donc pas de la classe DTO et ne peut pas y appliquer ses décorateurs comme attendu. Le whitelist et les contraintes de format/mot de passe ne sont pas garantis par ce pipe sur ces routes. Le service conserve ses propres contrôles, qui ne remplacent pas toutes les contraintes du DTO.
+
+Action : utiliser des classes DTO concrètes avec champs appareil déclarés et décorés ; ajouter des requêtes HTTP de rejet pour mauvais email, mot de passe court et champs inattendus. L'e2e existant initialise l'application sans reprendre la configuration globale du bootstrap et ne couvre donc pas correctement cette protection.
+
+### P1 — Webhooks concurrents sans prise atomique du paiement
+
+Références : `backend/src/payments/payments.service.ts:373`, `:417`, `:447`, `:458`.
+
+Le paiement PENDING est lu avant la transaction. Deux notifications concurrentes peuvent lire le même état, puis créer deux abonnements : la mise à jour finale ne conditionne pas l'écriture sur le statut PENDING. La transaction protège les écritures d'une exécution, pas la concurrence entre deux exécutions. Une notification répétée après traitement reçoit en outre une erreur « introuvable ou déjà traitée » au lieu d'un acquittement idempotent.
+
+Action : consommer atomiquement le paiement avec condition sur son statut et vérifier le nombre de lignes affectées, ou verrouillage transactionnel approprié ; garantir l'unicité de l'activation et acquitter les doublons. Tester deux callbacks simultanés. Comparer aussi la passerelle et la devise enregistrées : la recherche actuelle filtre l'identifiant/statut mais pas la passerelle, et la validation financière compare le montant seul.
+
+### P1 — Restriction territoriale ouverte quand le pays manque
+
+Référence : `backend/src/catalog/stream.controller.ts:194`.
+
+Le contrôle territorial n'est exécuté que si le pays est présent et différent de XX/T1. Un contenu territorialement restreint peut donc recevoir une URL de lecture si la plateforme ne transmet pas le pays. Les en-têtes Vercel/Cloudflare sont utilisés directement ; leur authenticité dépend du proxy et de l'impossibilité de joindre une origine acceptant des en-têtes arbitraires. Cette configuration déployée n'a pas été inspectée.
+
+Action : refuser la lecture d'un contenu restreint lorsque le pays est inconnu et expliciter la frontière de confiance du proxy. Tester pays autorisé, interdit, absent et en-tête forgé en environnement représentatif. Les URLs signées ont actuellement une validité de quatre heures, à intégrer à la politique de révocation.
+
+### P2 — Démonstrations présentées comme catalogue de repli
+
+Référence : `web-app/src/modules/catalog/data/catalog.js:156`, `:213`, `:371`, `:381`.
+
+Une erreur API ou un catalogue vide déclenche des données factices. Un audio dépourvu d'URL reçoit un fichier local choisi par son titre. Cela peut masquer une panne ou faire écouter un autre média que celui sélectionné. Le mode lancement bloque le repli vidéo, mais pas le repli audio.
+
+Action : réserver les démonstrations à un mode explicite ; afficher un état vide ou une erreur récupérable en production. Résoudre les médias réels par le contrat serveur.
+
+### P2 — Protection anti-abus dégradée lors d'une panne Redis
+
+Référence : `backend/src/common/redis-throttler.storage.ts:45`.
+
+En cas d'erreur Redis, le stockage retourne zéro tentative et laisse passer la requête. Cette disponibilité choisie retire les limitations distribuées, y compris sur connexion/OTP. Les tests actuels confirment ce comportement.
+
+Action : définir une stratégie distincte pour les endpoints sensibles (repli borné, refus temporaire ou autre limitation) et alerter sur les pannes Redis.
+
+### P2 — Jeton d'accès disponible au JavaScript
+
+Référence : `web-app/src/shared/auth/authClient.js:50`.
+
+Le jeton d'accès est conservé dans localStorage. Une XSS peut le lire ; les cookies HttpOnly du proxy ne suppriment pas cette seconde copie. Le renouvellement reste protégé par un cookie HttpOnly, ce qui réduit une partie du risque.
+
+Action : envisager un transport web via serveur/cookies HttpOnly, ou limiter la persistance du jeton d'accès et renforcer les mesures contre les XSS. Aucun test d'injection ni audit complet des en-têtes déployés n'a été effectué.
+
+### P2 — Frontières backend/mobile encore conventionnelles
+
+Références : `backend/src/admin/admin.controller.ts`, `mobile/lib/core/router/app_router.dart`, `mobile/lib/features/catalog/data/repositories/download_repository.dart`.
+
+Nest importe les guards et décorateurs auth par leurs chemins internes. Flutter importe les modèles/BLoC internes d'autres features ; le dépôt de téléchargements est dans catalog mais dépend du service downloads. Le routeur core dépend directement des écrans. Ces liens augmentent l'impact des modifications et ne sont pas couverts par le nouveau contrôle web.
+
+Action : définir des contrats publics ciblés côté Nest/Flutter, rattacher le dépôt de téléchargements à downloads et déplacer la composition des routes hors du noyau technique. Migrer progressivement avec analyse Flutter et tests de navigation ; ne pas simplement créer des barrels qui exportent tous les internes.
+
+## Points favorables observés
+
+- API admin protégée par JwtAuthGuard + RolesGuard et rôles ADMIN/SUPERADMIN.
+- Stratégie JWT relisant l'utilisateur actif et son rôle en base.
+- Vérifications de propriété explicites sur profils et historique.
+- Corps brut prévu pour la vérification des webhooks ; comparaison HMAC à temps constant.
+- Vérification abonnement/location avant signature des médias premium.
+- Configuration commune des bootstrap standard et serverless.
+- Script RLS et contexte Prisma utilisateur présents ; leur déploiement et le rôle SQL effectif restent à vérifier. Une connexion propriétaire/BYPASSRLS peut ignorer les politiques : la présence du script n'est pas une preuve d'isolation distante.
+
+## Travaux et validation de la migration initiale (avant corrections P1)
+
+Migration web vers account, catalog, admin, shared et composition app. Entrées publiques limitées, extraction de la suppression du compte, règles AGENTS, documentation par module et contrôle automatique relié au lint/build. Les travaux locaux non suivis `NULD` et `djelis_ticket/` ont été préservés.
+
+| Vérification | Résultat |
+| --- | --- |
+| Contrôle des frontières web | OK |
+| Sondes import relatif, réexport shared, import dynamique, require internes | Quatre refus attendus ; sondes retirées |
+| Lint web | OK |
+| Build web production | OK, toutes les routes générées |
+| Build backend | OK |
+| Tests unitaires backend | 4 suites, 25 tests réussis |
+| Routes HTTP du serveur web de production local | 15 URL, toutes HTTP 200 |
+| Session anonyme /api/auth/me | HTTP 401 |
+| Comparaison des 11 pages déplacées avec HEAD | Logique, conditions et redirections identiques hors imports |
+| git diff --check | OK |
+
+Les HTTP 200 des pages protégées sont ceux des coquilles Next : les refus/redirections des écrans sont côté client. La comparaison du code confirme leur conservation mais ne constitue pas un test navigateur connecté. Les parcours authentifié/admin, l'e2e avec base, les politiques RLS distantes, les callbacks sandbox, la concurrence des paiements, Flutter analyze/tests, l'audit des dépendances et les performances réelles n'ont pas été exécutés. Aucun accès à une base distante ni transaction réelle n'a été déclenché. L'audit ne vaut pas certification de sécurité.
