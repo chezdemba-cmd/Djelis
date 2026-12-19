@@ -4,10 +4,11 @@ import { PaymentsService } from "./payments.service";
 import { PlansController } from "./plans.controller";
 import { RevenueShareController } from "./revenue-share.controller";
 import { RevenueShareService } from "./revenue-share.service";
+import { GatewayVerificationService } from "./gateway-verification.service";
 
 @Module({
   controllers: [PaymentsController, PlansController, RevenueShareController],
-  providers: [PaymentsService, RevenueShareService],
+  providers: [PaymentsService, RevenueShareService, GatewayVerificationService],
   exports: [PaymentsService],
 })
 export class PaymentsModule {}

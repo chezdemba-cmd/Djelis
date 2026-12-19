@@ -10,7 +10,7 @@ describe("verifyWaveSignature", () => {
   const secret = "wave_test_secret";
   const rawBody = JSON.stringify({ id: "sess_1", status: "succeeded" });
   const sign = (ts: number, body: string) =>
-    crypto.createHmac("sha256", secret).update(`${ts}.${body}`).digest("hex");
+    crypto.createHmac("sha256", secret).update(`${ts}${body}`).digest("hex");
 
   it("accepte une signature valide et récente", () => {
     const ts = Math.floor(Date.now() / 1000);
@@ -51,6 +51,25 @@ describe("verifyWaveSignature", () => {
     const ts = Math.floor(Date.now() / 1000);
     const header = `t=${ts}, v1=${sign(ts, rawBody)}`;
     expect(verifyWaveSignature(rawBody, header, "").valid).toBe(false);
+  });
+
+  it("rejects the old dot-separated payload", () => {
+    const ts = Math.floor(Date.now() / 1000);
+    const signature = crypto
+      .createHmac("sha256", secret)
+      .update(`${ts}.${rawBody}`)
+      .digest("hex");
+    expect(
+      verifyWaveSignature(rawBody, `t=${ts},v1=${signature}`, secret).valid
+    ).toBe(false);
+  });
+
+  it("rejects signatures too far in the future", () => {
+    const ts = Math.floor(Date.now() / 1000) + 120;
+    expect(
+      verifyWaveSignature(rawBody, `t=${ts},v1=${sign(ts, rawBody)}`, secret)
+        .valid
+    ).toBe(false);
   });
 });
 

@@ -3,9 +3,9 @@ import * as crypto from "crypto";
 /**
  * Vérification des signatures de webhooks des passerelles de paiement.
  *
- * ⚠️ Les schémas ci-dessous suivent la documentation publique de chaque
- * passerelle. Ils restent à confronter à un vrai webhook de sandbox avant la
- * mise en production (aucune clé réelle n'est encore configurée).
+ * Signature Wave : https://docs.wave.com/webhook (timestamp + raw body).
+ * Les notifications restent a confronter a la sandbox ; l'activation exige
+ * aussi une verification de transaction par l'API serveur de la passerelle.
  */
 
 /** Comparaison à temps constant de deux chaînes hexadécimales. */
@@ -25,8 +25,8 @@ export function timingSafeEqualHex(a: string, b: string): boolean {
 /**
  * Wave (Wave Business API) — en-tête `Wave-Signature`.
  *
- * Format façon Stripe : `t=<timestamp unix>, v1=<hmac hex>[, v1=<hmac hex>...]`.
- * Charge signée = `${timestamp}.${corps brut}`, HMAC-SHA256 avec le secret du
+ * Format : `t=<timestamp unix>, v1=<hmac hex>[, v1=<hmac hex>...]`.
+ * Charge signée = `${timestamp}${corps brut}`, HMAC-SHA256 avec le secret du
  * webhook (`WAVE_WEBHOOK_SECRET`), sortie hex.
  *
  * @param toleranceSec fenêtre anti-rejeu (par défaut 300 s).
@@ -59,14 +59,18 @@ export function verifyWaveSignature(
     return { valid: false, reason: "aucune signature v1" };
   }
 
-  const ageSec = Math.abs(Date.now() / 1000 - Number(timestamp));
-  if (ageSec > toleranceSec) {
+  const ageSec = Date.now() / 1000 - Number(timestamp);
+  if (
+    !Number.isSafeInteger(Number(timestamp)) ||
+    ageSec > toleranceSec ||
+    ageSec < -30
+  ) {
     return { valid: false, reason: "timestamp hors tolérance (rejeu)" };
   }
 
   const expected = crypto
     .createHmac("sha256", secret)
-    .update(`${timestamp}.${rawBody}`)
+    .update(`${timestamp}${rawBody}`)
     .digest("hex");
 
   const match = providedSignatures.some((sig) =>

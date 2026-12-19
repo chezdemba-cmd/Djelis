@@ -6,15 +6,19 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
-import { PaymentStatus, SubscriptionStatus } from "@prisma/client";
+import { PaymentStatus, SubscriptionStatus, Prisma } from "@prisma/client";
 import {
   verifyWaveSignature,
   verifyCinetpaySignature,
 } from "./webhook-signature";
+import { GatewayVerificationService } from "./gateway-verification.service";
 
 @Injectable()
 export class PaymentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private verification: GatewayVerificationService
+  ) {}
 
   async createTransaction(
     userId: string,
@@ -190,7 +194,7 @@ export class PaymentsService {
             currency: currency,
             error_url: `${appUrl}/profile?payment=error&payment_id=${payment.id}`,
             success_url: `${appUrl}/profile?payment=success&payment_id=${payment.id}`,
-            client_reference_id: payment.id,
+            client_reference: payment.id,
           }),
         });
 
@@ -203,6 +207,18 @@ export class PaymentsService {
         }
 
         const waveData = await res.json();
+        if (
+          typeof waveData?.id !== "string" ||
+          !waveData.id.startsWith("cos-")
+        ) {
+          throw new ServiceUnavailableException(
+            "Invalid Wave checkout response."
+          );
+        }
+        await this.prisma.payment.update({
+          where: { id: payment.id },
+          data: { gatewayTransactionId: waveData.id },
+        });
         return {
           paymentId: payment.id,
           amount,
@@ -299,7 +315,7 @@ export class PaymentsService {
     );
   }
 
-  // Handle transaction confirmation from CinetPay / Wave Webhooks
+  /** Authenticate, verify with the provider, then atomically consume the payment. */
   async handleWebhook(
     gateway: string,
     headers: Record<string, string>,
@@ -307,179 +323,197 @@ export class PaymentsService {
     rawBody: string
   ) {
     let transactionId: string;
-    let gatewayStatus: string;
-    let errorMessage: string | undefined;
-    let clientRefId: string | undefined;
+    let clientReference: string | undefined;
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
     if (gateway === "wave") {
-      const waveSecret = process.env.WAVE_WEBHOOK_SECRET;
-      if (!waveSecret) {
-        throw new UnauthorizedException(
-          "WAVE_WEBHOOK_SECRET non configuré : impossible de vérifier ce webhook."
-        );
-      }
-      const check = verifyWaveSignature(
+      const secret = process.env.WAVE_WEBHOOK_SECRET;
+      if (!secret)
+        throw new ServiceUnavailableException("WAVE_WEBHOOK_SECRET missing.");
+      const signature = verifyWaveSignature(
         rawBody,
         headers["wave-signature"],
-        waveSecret
+        secret
       );
-      if (!check.valid) {
-        throw new UnauthorizedException(
-          `Signature Wave invalide (${check.reason}).`
-        );
+      if (!signature.valid)
+        throw new UnauthorizedException("Invalid Wave signature.");
+      // Consume the exact JSON whose raw bytes were authenticated.
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        throw new BadRequestException("Invalid Wave JSON.");
       }
-
-      transactionId = body.id; // Wave session ID
-      clientRefId =
-        body.client_reference_id ||
-        (body.metadata?.payment_id as string) ||
-        (body.metadata?.client_reference_id as string);
-      gatewayStatus = body.status; // succeeded, failed
+      if (!body || typeof body !== "object")
+        throw new BadRequestException("Invalid Wave event.");
+      if (
+        !["checkout.session.completed", "checkout.session.expired"].includes(
+          body.type
+        )
+      ) {
+        return { status: "ignored" };
+      }
+      transactionId = body.data?.id;
+      clientReference = body.data?.client_reference;
+      if (
+        typeof transactionId !== "string" ||
+        !/^cos-[a-zA-Z0-9_-]+$/.test(transactionId)
+      ) {
+        throw new BadRequestException("Invalid Wave checkout ID.");
+      }
+      if (
+        clientReference !== undefined &&
+        clientReference !== null &&
+        (typeof clientReference !== "string" || !uuid.test(clientReference))
+      ) {
+        throw new BadRequestException("Invalid Wave payment reference.");
+      }
     } else if (gateway === "cinetpay") {
-      const cinetpaySecret = process.env.CINETPAY_SECRET;
-      if (!cinetpaySecret) {
-        throw new UnauthorizedException(
-          "CINETPAY_SECRET non configuré : impossible de vérifier ce webhook."
+      const secret = process.env.CINETPAY_SECRET;
+      const siteId = process.env.CINETPAY_SITE_ID;
+      if (!secret || !siteId)
+        throw new ServiceUnavailableException(
+          "CinetPay webhook not configured."
         );
-      }
-      // CinetPay signe la concaténation de champs POST précis (cf.
-      // webhook-signature.ts), pas le corps brut.
-      const check = verifyCinetpaySignature(
+      if (!body || typeof body !== "object")
+        throw new BadRequestException("Invalid CinetPay event.");
+      const signature = verifyCinetpaySignature(
         body,
         headers["x-token"],
-        cinetpaySecret
+        secret
       );
-      if (!check.valid) {
-        throw new UnauthorizedException(
-          `Signature CinetPay invalide (${check.reason}).`
-        );
+      if (!signature.valid || String(body.cpm_site_id) !== siteId) {
+        throw new UnauthorizedException("Invalid CinetPay signature or site.");
       }
-
       transactionId = body.cpm_trans_id;
-      gatewayStatus = body.status === "ACCEPTED" ? "succeeded" : "failed";
-      errorMessage = body.cpm_error_message;
-    } else {
-      throw new BadRequestException(
-        "Passerelle de paiement non prise en charge."
-      );
-    }
-
-    // Find the pending payment - check if clientRefId or transactionId is a valid UUID
-    const lookupId = clientRefId || transactionId;
-    const isUuid =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        lookupId
-      );
-    const payment = await this.prisma.payment.findFirst({
-      where: isUuid
-        ? { id: lookupId, status: PaymentStatus.PENDING }
-        : {
-            gatewayTransactionId: lookupId,
-            status: PaymentStatus.PENDING,
-          },
-    });
-
-    if (!payment) {
-      throw new NotFoundException("Transaction introuvable ou déjà traitée.");
-    }
-
-    // 🔒 SECURITE CRITIQUE : Vérification du montant payé par rapport au prix exigé
-    let webhookAmount = 0;
-    if (gateway === "wave" && body.amount) {
-      webhookAmount = Number(body.amount);
-    } else if (gateway === "cinetpay" && body.cpm_amount) {
-      webhookAmount = Number(body.cpm_amount);
-    }
-
-    // Si la passerelle nous fournit un montant, on vérifie qu'il est suffisant
-    if (
-      !Number.isFinite(webhookAmount) ||
-      webhookAmount !== Number(payment.amount)
-    ) {
-      gatewayStatus = "failed";
-      errorMessage = `ALERTE FRAUDE : Montant insuffisant (${webhookAmount} au lieu de ${payment.amount})`;
-      console.warn(
-        `[SECURITY] Tentative de contournement de prix bloquée sur la transaction: ${payment.id}`
-      );
-    }
-
-    if (gatewayStatus === "succeeded") {
-      if (!payment.userId) {
-        throw new BadRequestException(
-          "Données de transaction incomplètes (userId manquant)."
-        );
+      if (typeof transactionId !== "string" || !uuid.test(transactionId)) {
+        throw new BadRequestException("Invalid CinetPay transaction ID.");
       }
+    } else {
+      throw new BadRequestException("Unsupported payment gateway.");
+    }
 
-      // Location à l'acte : on active la location (expiresAt réel).
+    const payment = await this.prisma.payment.findFirst({
+      where: {
+        gateway,
+        ...(gateway === "cinetpay"
+          ? { id: transactionId }
+          : clientReference
+          ? { id: clientReference }
+          : { gatewayTransactionId: transactionId }),
+      },
+    });
+    if (!payment) throw new NotFoundException("Payment not found.");
+    if (
+      payment.gatewayTransactionId &&
+      payment.gatewayTransactionId !== transactionId
+    ) {
+      throw new UnauthorizedException("Checkout does not match payment.");
+    }
+    const acknowledged = () => ({
+      status:
+        payment.status === PaymentStatus.SUCCESSFUL ? "success" : "failed",
+      duplicate: true,
+    });
+    if (payment.status !== PaymentStatus.PENDING) return acknowledged();
+
+    const confirmed = await this.verification.verify(gateway, transactionId);
+    if (
+      confirmed.transactionId !== transactionId ||
+      (gateway === "wave" && confirmed.clientReference !== payment.id)
+    ) {
+      throw new UnauthorizedException(
+        "Verified transaction does not match payment."
+      );
+    }
+    // Pending responses may omit amount/currency. Never turn an intermediate
+    // notification (or a provider outage) into a terminal failure.
+    if (confirmed.status === "pending") return { status: "pending" };
+    const amount = confirmed.amount;
+    if (
+      (typeof amount !== "string" && typeof amount !== "number") ||
+      !/^\d+(?:\.\d{1,2})?$/.test(String(amount)) ||
+      !new Prisma.Decimal(String(amount)).equals(payment.amount) ||
+      confirmed.currency !== payment.currency
+    ) {
+      throw new UnauthorizedException(
+        "Verified amount or currency does not match payment."
+      );
+    }
+    if (!payment.userId) throw new BadRequestException("Payment user missing.");
+    if (
+      confirmed.status === "succeeded" &&
+      !payment.rentalId &&
+      !payment.planId
+    ) {
+      throw new BadRequestException("Payment plan missing.");
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // The conditional UPDATE takes the row lock. A concurrent callback waits,
+      // then rechecks PENDING and gets count=0 after the winner commits. All
+      // entitlement writes are in this same transaction, so failure rolls back
+      // both the claim and the activation. No process-local lock is involved.
+      const claimed = await tx.payment.updateMany({
+        where: { id: payment.id, gateway, status: PaymentStatus.PENDING },
+        data: {
+          status:
+            confirmed.status === "succeeded"
+              ? PaymentStatus.SUCCESSFUL
+              : PaymentStatus.FAILED,
+          gatewayTransactionId: transactionId,
+          errorMessage:
+            confirmed.status === "failed"
+              ? "Payment declined by provider."
+              : null,
+        },
+      });
+      if (claimed.count === 0) {
+        const current = await tx.payment.findUnique({
+          where: { id: payment.id },
+        });
+        if (!current) throw new NotFoundException("Payment not found.");
+        return {
+          status:
+            current.status === PaymentStatus.SUCCESSFUL ? "success" : "failed",
+          duplicate: true,
+        };
+      }
+      if (confirmed.status === "failed") return { status: "failed" };
       if (payment.rentalId) {
-        const hours = Number(process.env.RENTAL_DURATION_HOURS) || 48;
+        const configuredHours = Number(process.env.RENTAL_DURATION_HOURS);
+        const hours =
+          Number.isFinite(configuredHours) && configuredHours > 0
+            ? configuredHours
+            : 48;
         const expiresAt = new Date(Date.now() + hours * 60 * 60 * 1000);
-        await this.prisma.$transaction(async (tx) => {
-          await tx.rental.update({
-            where: { id: payment.rentalId as string },
-            data: { expiresAt },
-          });
-          await tx.payment.update({
-            where: { id: payment.id },
-            data: {
-              status: PaymentStatus.SUCCESSFUL,
-              gatewayTransactionId: transactionId,
-            },
-          });
+        await tx.rental.update({
+          where: { id: payment.rentalId },
+          data: { expiresAt },
         });
         return { status: "success", rentalId: payment.rentalId, expiresAt };
       }
-
-      if (!payment.planId) {
-        throw new BadRequestException(
-          "Données de transaction incomplètes (planId manquant)."
-        );
-      }
-      const paymentUserId = payment.userId;
-      const paymentPlanId = payment.planId;
-
-      // 2. Fetch plan details to calculate dates
-      const plan = await this.prisma.plan.findUnique({
-        where: { id: payment.planId },
-      });
-      const durationDays = plan ? plan.durationDays : 30;
-
-      const subscription = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.subscription.create({
-          data: {
-            userId: paymentUserId,
-            planId: paymentPlanId,
-            startsAt: new Date(),
-            endsAt: new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000),
-            status: SubscriptionStatus.ACTIVE,
-            paymentMethod: gateway,
-          },
-        });
-        await tx.payment.update({
-          where: { id: payment.id },
-          data: {
-            status: PaymentStatus.SUCCESSFUL,
-            gatewayTransactionId: transactionId,
-            subscriptionId: created.id,
-          },
-        });
-        return created;
-      });
-
-      return { status: "success", subscriptionId: subscription.id };
-    } else {
-      // Update payment status to failed
-      await this.prisma.payment.update({
-        where: { id: payment.id },
+      const plan = await tx.plan.findUnique({ where: { id: payment.planId } });
+      if (!plan) throw new NotFoundException("Payment plan not found.");
+      const now = new Date();
+      const subscription = await tx.subscription.create({
         data: {
-          status: PaymentStatus.FAILED,
-          errorMessage:
-            errorMessage ||
-            "Paiement décliné par la banque ou solde mobile money insuffisant.",
+          userId: payment.userId,
+          planId: payment.planId,
+          startsAt: now,
+          endsAt: new Date(
+            now.getTime() + plan.durationDays * 24 * 60 * 60 * 1000
+          ),
+          status: SubscriptionStatus.ACTIVE,
+          paymentMethod: gateway,
         },
       });
-      return { status: "failed" };
-    }
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { subscriptionId: subscription.id },
+      });
+      return { status: "success", subscriptionId: subscription.id };
+    });
   }
 
   async getPaymentStatus(id: string, userId: string) {
