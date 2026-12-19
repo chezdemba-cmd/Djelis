@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
 import { ContentType } from "@prisma/client";
 import { stripMediaRefs } from "./media-sanitizer";
+import { coverUrl } from "./volume-media";
 
 @Injectable()
 export class CatalogService {
@@ -23,7 +24,7 @@ export class CatalogService {
       id: content.id,
       title: content.title,
       synopsis: content.synopsis || "",
-      poster_url: content.thumbnailUrl || "",
+      poster_url: coverUrl(content.thumbnailUrl) || "",
       // La lecture passe par POST /stream/token (contrôle des droits + URL signée).
       trailer_url: null,
       // Source YouTube (contenu gratuit/promo) : lecture directe via l'embed,
@@ -48,7 +49,7 @@ export class CatalogService {
             title: e.title,
             synopsis: e.synopsis || "",
             duration_min: Math.ceil(e.duration / 60),
-            thumbnail_url: content.thumbnailUrl || "",
+            thumbnail_url: coverUrl(content.thumbnailUrl) || "",
           }))
         : [],
     };

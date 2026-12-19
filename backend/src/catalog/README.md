@@ -1,0 +1,13 @@
+﻿# Catalogue et lecture
+
+Le module Nest `CatalogModule` expose le catalogue sous `/api/v1/catalog` (alias `/catalogue`), la signature et la progression sous `/api/v1/stream` et les fichiers du volume sous `/api/v1/media`. Il utilise Prisma et l’authentification de l’API. Supabase reste pris en charge pour les références non migrées lorsque le service est configuré.
+
+Le dossier `DJELIS_MEDIA_ROOT` doit rester hors des répertoires statiques. Déposer les fichiers puis `index.json` et redémarrer l’API. Chaque clé est le SHA-256 hexadécimal de la référence UTF-8 en base. La valeur est le SHA-256 hexadécimal du fichier suivi de `.png`, `.jpg` ou `.mp4`. Une empreinte incorrecte désactive la lecture depuis le volume. Vérifier le nombre de fichiers et de références au démarrage. Restaurer les fichiers et l’index ensemble.
+
+Seules les images indexées sont publiques sur `/covers/:file`. Un MP4 indexé exige un lien signé valable une heure sur `/play/:file`. Le catalogue et l’historique renvoient `requiresPlaybackToken` pour ces médias. La signature est liée au nom du fichier et à l’expiration. Le lien doit rester confidentiel pendant sa durée de validité. Les tests HTTP figurent dans `test/volume-media.spec.ts`.
+
+StreamController vérifie utilisateur, contenu actif, mode lancement, territoires, abonnement/location et appartenance de l'épisode avant de retourner une URL de stockage. Les sources YouTube gratuites/promotionnelles gardent leur parcours direct existant.
+
+trusted-country.ts accepte uniquement le pays de la plateforme lorsque VERCEL=1. Hors Vercel, cf-ipcountry exige que l'adresse socket du proxy immédiat figure dans GEO_TRUSTED_PROXY_IPS (IP exactes CSV). X-Forwarded-For ne prouve jamais cette confiance. Le proxy doit remplacer l'en-tête, être correctement géolocalisé et empêcher le contournement de l'origine.
+
+Une restriction territoriale implique le refus si le pays est absent, invalide ou non autorisé ; une absence de restriction permet l'accès mondial. Sans configuration fiable hors Vercel, les médias restreints restent fermés. stream-access.spec.ts couvre ces cas et conserve le contrôle premium.
