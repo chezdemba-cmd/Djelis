@@ -5,8 +5,9 @@ import {
   IsString,
   Matches,
 } from "class-validator";
+import { DeviceDto } from "./device.dto";
 
-export class LoginDto {
+export class LoginDto extends DeviceDto {
   @IsEmail()
   @IsOptional()
   email?: string;

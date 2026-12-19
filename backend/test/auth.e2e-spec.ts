@@ -3,6 +3,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { INestApplication } from "@nestjs/common";
 import * as request from "supertest";
 import { AppModule } from "../src/app.module";
+import { configure } from "../src/bootstrap";
 
 jest.setTimeout(30000);
 
@@ -20,7 +21,7 @@ describe("AuthController (e2e)", () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix("api/v1");
+    configure(app);
     await app.init();
   });
 

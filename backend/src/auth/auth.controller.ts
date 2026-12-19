@@ -20,11 +20,7 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async register(
     @Body()
-    dto: RegisterDto & {
-      deviceUuid?: string;
-      deviceName?: string;
-      os?: string;
-    },
+    dto: RegisterDto,
     @Headers("x-device-uuid") deviceUuidHeader?: string,
     @Headers("x-device-name") deviceNameHeader?: string,
     @Headers("x-device-os") deviceOsHeader?: string
@@ -41,11 +37,7 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async registerEmail(
     @Body()
-    dto: RegisterDto & {
-      deviceUuid?: string;
-      deviceName?: string;
-      os?: string;
-    },
+    dto: RegisterDto,
     @Headers("x-device-uuid") deviceUuidHeader?: string,
     @Headers("x-device-name") deviceNameHeader?: string,
     @Headers("x-device-os") deviceOsHeader?: string
@@ -62,11 +54,7 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async registerPhone(
     @Body()
-    dto: RegisterDto & {
-      deviceUuid?: string;
-      deviceName?: string;
-      os?: string;
-    },
+    dto: RegisterDto,
     @Headers("x-device-uuid") deviceUuidHeader?: string,
     @Headers("x-device-name") deviceNameHeader?: string,
     @Headers("x-device-os") deviceOsHeader?: string
@@ -83,7 +71,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body()
-    dto: LoginDto & { deviceUuid?: string; deviceName?: string; os?: string },
+    dto: LoginDto,
     @Headers("x-device-uuid") deviceUuidHeader?: string,
     @Headers("x-device-name") deviceNameHeader?: string,
     @Headers("x-device-os") deviceOsHeader?: string

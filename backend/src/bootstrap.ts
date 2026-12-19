@@ -43,7 +43,7 @@ function corsConfig() {
   };
 }
 
-function configure(app: INestApplication): void {
+export function configure(app: INestApplication): void {
   app.use(helmet());
   app.setGlobalPrefix("api/v1");
   app.enableCors(corsConfig());

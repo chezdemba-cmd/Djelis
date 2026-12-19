@@ -6,8 +6,9 @@ import {
   Matches,
   MinLength,
 } from "class-validator";
+import { DeviceDto } from "./device.dto";
 
-export class RegisterDto {
+export class RegisterDto extends DeviceDto {
   @IsEmail()
   @IsOptional()
   email?: string;
