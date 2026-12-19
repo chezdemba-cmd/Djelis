@@ -1,7 +1,7 @@
 "use client";
 
-import { useSession } from "../context/SessionContext";
-import { LAUNCH_MODE } from "../lib/launchMode";
+import { useSession } from "@/shared/session/SessionContext";
+import { LAUNCH_MODE } from "@/shared/config/launchMode";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 

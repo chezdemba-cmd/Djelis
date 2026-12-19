@@ -4,9 +4,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run check:boundaries && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "npm run check:boundaries && eslint",
+    "check:boundaries": "node ../scripts/check-boundaries.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

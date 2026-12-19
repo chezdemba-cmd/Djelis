@@ -1,5 +1,11 @@
+// Le web et ses routes serveur ajoutent déjà /api/v1 à l'origine de l'API.
+// Corriger uniquement le domaine de production, sans rediriger les builds locaux.
+const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const isDjelisApi = /^(?:(?:https?:)?\/\/)?api\.djelis\.com(?:\/api\/v1)?\/?$/i.test(apiUrl ?? '');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: isDjelisApi ? { NEXT_PUBLIC_API_URL: 'https://api.djelis.com' } : {},
   async headers() {
     return [
       {
@@ -27,7 +33,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;"
+            value: "default-src 'self'; media-src 'self' https://api.djelis.com; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;"
           }
         ],
       },

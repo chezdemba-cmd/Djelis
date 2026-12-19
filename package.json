@@ -6,7 +6,8 @@
     "dev": "npm run dev --prefix web-app",
     "dev:backend": "npm run start:dev --prefix backend",
     "dev:web": "npm run dev --prefix web-app",
-    "build": "npm run build --prefix web-app"
+    "build": "npm run check:boundaries && npm run build --prefix web-app",
+    "check:boundaries": "node scripts/check-boundaries.cjs"
   },
   "workspaces": [
     "web-app",

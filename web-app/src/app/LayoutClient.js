@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Navbar from "../components/Navbar";
-import PlansModal from "../components/PlansModal";
-import MobileDrawer from "../components/MobileDrawer";
-import BottomNav from "../components/BottomNav";
-import { useSession } from "../context/SessionContext";
-import { readAccessToken } from "../lib/authClient";
+import Navbar from "@/app/components/Navbar";
+import { PlansModal } from "@/modules/account";
+import MobileDrawer from "@/app/components/MobileDrawer";
+import BottomNav from "@/app/components/BottomNav";
+import { useSession } from "@/shared/session/SessionContext";
+import { readAccessToken } from "@/shared/auth/authClient";
 import { useRouter } from "next/navigation";
 
 export default function LayoutClient({ children }) {

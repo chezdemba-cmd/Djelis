@@ -1,6 +1,6 @@
-import "./globals.css";
-import { SessionProvider } from "../context/SessionContext";
-import LayoutClient from "./LayoutClient";
+import "@/app/globals.css";
+import { SessionProvider } from "@/shared/session/SessionContext";
+import LayoutClient from "@/app/LayoutClient";
 
 export const viewport = {
   themeColor: "#e50914",
