@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 jobs:
   security:
     runs-on: ubuntu-latest
@@ -49,6 +52,8 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          # Même SDK que les tests locaux. Actualiser après migration de Material.
+          flutter-version: '3.47.2'
           channel: stable
           cache: true
 
@@ -135,3 +140,35 @@ jobs:
       run: npm run build --prefix web-app
       env:
         NEXT_PUBLIC_API_URL: http://localhost:3000
+
+  hostinger-production:
+    name: Publier la révision validée pour Coolify
+    needs: [security, mobile, build-and-lint]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'chezdemba-cmd/Djelis'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: djelis-hostinger-production
+      cancel-in-progress: false
+    steps:
+      - name: Récupérer la révision testée
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Avancer la branche de production sans forcer
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          latest="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "Une version plus récente est déjà sur main. Publication ignorée." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/hostinger-production"
+          published="$(git ls-remote --exit-code origin refs/heads/hostinger-production | cut -f1)"
+          test "$published" = "$GITHUB_SHA"
+          echo "Révision disponible pour Coolify sur hostinger-production — $published" >> "$GITHUB_STEP_SUMMARY"

@@ -7,7 +7,7 @@
     "build": "npm run check:boundaries && next build",
     "start": "next start",
     "lint": "npm run check:boundaries && eslint",
-    "check:boundaries": "node ../scripts/check-boundaries.cjs"
+    "check:boundaries": "node scripts/check-boundaries.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",
@@ -18,6 +18,7 @@
   },
   "devDependencies": {
     "eslint": "^9",
-    "eslint-config-next": "16.3.6"
+    "eslint-config-next": "16.3.6",
+    "typescript": "5.9.3"
   }
 }

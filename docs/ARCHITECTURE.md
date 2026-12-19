@@ -12,6 +12,16 @@ L’origine `PUBLIC_API_URL` vaut par défaut `https://api.djelis.com`. Le serve
 
 Le dépôt possède un client web Next.js, une API NestJS et un client mobile Flutter. Le travail actuel modularise le code du client web dans son application existante. Il ne crée ni nouveaux services, ni packages indépendants, ni infrastructure. Le backend et le mobile conservent leur organisation fonctionnelle existante ; leurs limites restantes figurent dans AUDIT.md.
 
+## Publication pour Hostinger
+
+Sur un push vers `main` de `chezdemba-cmd/Djelis`, le job `hostinger-production` du workflow `.github/workflows/ci.yml` attend les contrôles de sécurité, du mobile, du web et de l’API. Il vérifie que le commit testé est encore en tête de `main`, puis avance la branche `hostinger-production` sans forcer. Seul ce job reçoit le droit d’écriture du contenu. L’audit npm reste informatif comme auparavant.
+
+Le contrôle des frontières est embarqué dans `web-app/scripts/check-boundaries.cjs`. Inclure les dépendances de développement pour compiler le web, notamment TypeScript. Le point d’entrée historique à la racine reste utilisable.
+
+Dans Coolify, raccorder les applications web et API à cette branche validée. Activer le déploiement sur push pour chaque ressource avec son intégration Git ou un webhook signé. Écarter les déclencheurs directs sur `main`. Réserver les écritures sur la branche de production à la CI. Pour valider le déclenchement automatique, contrôler le même commit dans les deux journaux Coolify après un nouveau push, puis tester le site et la disponibilité de la base via `/api/v1/health`.
+
+En cas d’incident, suspendre les déploiements, conserver les volumes et vérifier la compatibilité des migrations avant le retour à une révision stable. Préférer un commit d’annulation sur `main` suivi des contrôles habituels.
+
 ## Client web
 
 | Couche/module | Responsabilité | Entrées | Dépendances |

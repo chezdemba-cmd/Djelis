@@ -4,6 +4,10 @@
 
 Complément du 18 décembre 2026. La lecture protégée du volume Hostinger utilise un lien signé valable une heure, délivré après les contrôles du serveur. Le mode de lancement donne accès aux titres classés audio aux comptes connectés, même si le support est un MP4 premium. Le lecteur évite le repli de démonstration pour ces médias. Voir [le suivi de migration et les contrôles](AUDIT-HOSTINGER-2026-12-17.md).
 
+## Livraison continue du 19 décembre 2026
+
+Le workflow du commit `953ee78` a signalé 15 imports Material obsolètes avec Flutter 3.50.3. La CI utilise désormais la version locale 3.47.2. L’analyse et les 11 tests mobiles passent avec cette version. Prévoir la migration Material avant de relever la version du SDK. Vérifier séparément la publication de la branche dans GitHub Actions et le déploiement des deux services dans Coolify. Voir [la procédure de publication](ARCHITECTURE.md#publication-pour-hostinger).
+
 ## Corrections des quatre P1
 
 | Point initial | Correction livrée | Vérification |
