@@ -5,6 +5,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
+import 'password_reset_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -374,7 +375,16 @@ class _LoginScreenState extends State<LoginScreen> {
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton(
-        onPressed: () {},
+        onPressed: () {
+          final request = context.read<AuthBloc>().requestPasswordReset;
+          showDialog<void>(
+            context: context,
+            builder: (_) => PasswordResetDialog(
+              initialEmail: _emailController.text.trim(),
+              request: request,
+            ),
+          );
+        },
         child: const Text(
           'Mot de passe oublié ?',
           style: TextStyle(color: AppTheme.primaryGold),

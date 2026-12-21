@@ -7,7 +7,7 @@ import "@/modules/account/login.css";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
 
 export default function ResetPasswordPage() {
-  const [token, setToken] = useState(null);
+  const [token, setToken] = useState(undefined);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -40,14 +40,17 @@ export default function ResetPasswordPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, new_password: password }),
+        signal: AbortSignal.timeout(15000),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) {
+      if (res.ok && data.success === true) {
         setDone(true);
+      } else if (res.status === 429) {
+        setErrorMsg("Trop de tentatives. Réessayez dans cinq minutes.");
+      } else if (res.status === 400 || res.status === 401) {
+        setErrorMsg("Lien de réinitialisation invalide ou expiré.");
       } else {
-        setErrorMsg(
-          data.message || "Lien de réinitialisation invalide ou expiré."
-        );
+        setErrorMsg("Service momentanément indisponible. Réessayez plus tard.");
       }
     } catch {
       setErrorMsg("Service momentanément indisponible. Réessayez plus tard.");
@@ -80,10 +83,12 @@ export default function ResetPasswordPage() {
               <span className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
             </Link>
           </>
+        ) : token === undefined ? (
+          <p role="status">Vérification du lien…</p>
         ) : !token ? (
           <div className="login-error-banner" role="alert">
             <span className="material-icons-round">error_outline</span>
-            <span>Lien incomplet : aucun jeton de réinitialisation.</span>
+            <span>Le lien est incomplet.</span>
           </div>
         ) : (
           <>
@@ -101,6 +106,7 @@ export default function ResetPasswordPage() {
                   <span className="material-icons-round login-input-icon">lock</span>
                   <input
                     id="new-password"
+                    maxLength={128}
                     type={showPassword ? "text" : "password"}
                     className="login-input"
                     placeholder="Au moins 8 caractères"
@@ -129,6 +135,7 @@ export default function ResetPasswordPage() {
                   <span className="material-icons-round login-input-icon">lock</span>
                   <input
                     id="confirm-password"
+                    maxLength={128}
                     type={showPassword ? "text" : "password"}
                     className="login-input"
                     placeholder="Retapez le mot de passe"
@@ -163,6 +170,9 @@ export default function ResetPasswordPage() {
         )}
 
         <div className="login-footer">
+          {!done && (token === null || token === "" || errorMsg) && (
+            <p><Link href="/forgot-password" className="login-link-gold">Demander un nouveau lien</Link></p>
+          )}
           <Link href="/login" className="login-link-gold">
             Retour à la connexion
           </Link>

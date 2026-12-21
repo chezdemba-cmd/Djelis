@@ -2,6 +2,8 @@
 
 Le module Nest `CatalogModule` expose le catalogue sous `/api/v1/catalog` (alias `/catalogue`), la signature et la progression sous `/api/v1/stream` et les fichiers du volume sous `/api/v1/media`. Il utilise Prisma et l’authentification de l’API. Supabase reste pris en charge pour les références non migrées lorsque le service est configuré.
 
+La migration `20261221030000_hide_demo_audio` désactive uniquement les deux fiches de démonstration identifiées par leur UUID et leur slug, sans média principal. Les favoris et l’historique restent en base. Pour les republier, associer et vérifier les médias réels puis remettre `isActive` à vrai. Pendant le lancement, « Depannage » reste classé audio et accessible gratuitement avec un compte connecté. Le contrôle territorial et la signature du MP4 sont conservés.
+
 Le dossier `DJELIS_MEDIA_ROOT` doit rester hors des répertoires statiques. Déposer les fichiers puis `index.json` et redémarrer l’API. Chaque clé est le SHA-256 hexadécimal de la référence UTF-8 en base. La valeur est le SHA-256 hexadécimal du fichier suivi de `.png`, `.jpg` ou `.mp4`. Une empreinte incorrecte désactive la lecture depuis le volume. Vérifier le nombre de fichiers et de références au démarrage. Restaurer les fichiers et l’index ensemble.
 
 Seules les images indexées sont publiques sur `/covers/:file`. Un MP4 indexé exige un lien signé valable une heure sur `/play/:file`. Le catalogue et l’historique renvoient `requiresPlaybackToken` pour ces médias. La signature est liée au nom du fichier et à l’expiration. Le lien doit rester confidentiel pendant sa durée de validité. Les tests HTTP figurent dans `test/volume-media.spec.ts`.

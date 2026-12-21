@@ -59,13 +59,15 @@ Le contrôle territorial n'est exécuté que si le pays est présent et différe
 
 Action : refuser la lecture d'un contenu restreint lorsque le pays est inconnu et expliciter la frontière de confiance du proxy. Tester pays autorisé, interdit, absent et en-tête forgé en environnement représentatif. Les URLs signées ont actuellement une validité de quatre heures, à intégrer à la politique de révocation.
 
-### P2 — Démonstrations présentées comme catalogue de repli
+### P2 corrigé le 21 décembre 2026 — Catalogue de démonstration
 
-Référence : `web-app/src/modules/catalog/data/catalog.js:156`, `:213`, `:371`, `:381`.
+Le web distingue un catalogue vide d’une panne et permet de réessayer. Le lecteur ne substitue plus d’extrait local au titre demandé. La migration `20261221030000_hide_demo_audio` masque « Diarabi » et « Paroles de Sages » sans suppression. Vérifier les vrais fichiers avant republication.
 
-Une erreur API ou un catalogue vide déclenche des données factices. Un audio dépourvu d'URL reçoit un fichier local choisi par son titre. Cela peut masquer une panne ou faire écouter un autre média que celui sélectionné. Le mode lancement bloque le repli vidéo, mais pas le repli audio.
+« Depannage » reste gratuit pour les comptes connectés durant le lancement. Le test `stream-access.spec.ts` vérifie la règle d’abonnement hors lancement et le maintien des restrictions territoriales.
 
-Action : réserver les démonstrations à un mode explicite ; afficher un état vide ou une erreur récupérable en production. Résoudre les médias réels par le contrat serveur.
+### Récupération du compte et référencement du 21 décembre 2026
+
+Les deux clients proposent la récupération par e-mail. Les tests simulent le prestataire. La réception dans une vraie boîte et la diffusion de la nouvelle version mobile restent à vérifier. Le web génère `robots.txt` et `sitemap.xml` pour le domaine principal.
 
 ### P2 — Protection anti-abus dégradée lors d'une panne Redis
 

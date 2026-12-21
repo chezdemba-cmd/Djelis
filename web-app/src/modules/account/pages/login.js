@@ -208,6 +208,13 @@ export default function LoginPage() {
             </div>
           </div>
 
+          {authMethod === "email" && (
+            <div style={{ textAlign: "right", marginBottom: 16 }}>
+              <Link className="login-link-gold tv-focusable" href="/forgot-password">
+                Mot de passe oublié ?
+              </Link>
+            </div>
+          )}
           <button
             type="submit"
             id="login-submit-button"

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import MiniPlayer from "@/modules/catalog/components/MiniPlayer";
 import VideoPlayerScreen from "@/modules/catalog/components/VideoPlayerScreen";
 
-import { getPlaybackUrl, resolveFallbackAudio } from "@/modules/catalog/data/catalog";
+import { getPlaybackUrl } from "@/modules/catalog/data/catalog";
 
 export default function DjelisonPage() {
   const { isAuthenticated, currentProfile } = useSession();
@@ -45,13 +45,10 @@ export default function DjelisonPage() {
           console.warn("Could not retrieve stream token for audio:", e);
         }
       }
-      if (item.requiresPlaybackToken && !resolvedUrl) {
+      if (!resolvedUrl || resolvedUrl.includes("soundhelix")) {
         setCurrentAudio(null);
         setPlayError("Lecture indisponible. Vérifiez votre connexion et vos droits d’accès.");
         return;
-      }
-      if (!resolvedUrl || resolvedUrl.includes("soundhelix")) {
-        resolvedUrl = resolveFallbackAudio(item.title, item.slug);
       }
 
       setCurrentAudio({

@@ -20,6 +20,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthDeleteAccount>(_onDeleteAccount);
   }
 
+  Future<void> requestPasswordReset(String email) =>
+      _repository.requestPasswordReset(email);
+
   Future<void> _onDeleteAccount(
       AuthDeleteAccount event, Emitter<AuthState> emit) async {
     emit(const AuthLoading());

@@ -16,23 +16,23 @@ export interface DeliveryResult {
 /**
  * Envoi d'e-mails transactionnels via Resend (API REST, pas de SDK).
  *
- * Si `RESEND_API_KEY` / `EMAIL_FROM` ne sont pas configurés, l'e-mail est
- * seulement journalisé : le flux (mot de passe oublié, vérification…) reste
- * fonctionnel en dev sans casser en prod.
+ * En l'absence de configuration, signale l'indisponibilité sans journaliser
+ * le destinataire ni le lien de récupération.
  */
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
 
   isConfigured(): boolean {
-    return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+    return Boolean(
+      process.env.RESEND_API_KEY?.trim() && process.env.EMAIL_FROM?.trim()
+    );
   }
 
   async send(message: EmailMessage): Promise<DeliveryResult> {
     if (!this.isConfigured()) {
       this.logger.warn(
-        `E-mail non envoyé (RESEND_API_KEY/EMAIL_FROM absents). ` +
-          `Destinataire=${message.to} Sujet="${message.subject}"`
+        "E-mail non envoyé (RESEND_API_KEY/EMAIL_FROM absents)."
       );
       return { delivered: false, fallback: true };
     }
@@ -40,12 +40,14 @@ export class EmailService {
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
+        signal: AbortSignal.timeout(8000),
+        redirect: "error",
         headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          Authorization: `Bearer ${process.env.RESEND_API_KEY?.trim()}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: process.env.EMAIL_FROM,
+          from: process.env.EMAIL_FROM?.trim(),
           to: [message.to],
           subject: message.subject,
           html: message.html,
@@ -54,13 +56,12 @@ export class EmailService {
       });
 
       if (!res.ok) {
-        const body = await res.text().catch(() => "");
-        this.logger.error(`Resend a répondu ${res.status}: ${body}`);
+        this.logger.error(`Resend a répondu HTTP ${res.status}.`);
         return { delivered: false, error: `resend_${res.status}` };
       }
       return { delivered: true };
-    } catch (err: any) {
-      this.logger.error(`Échec d'envoi Resend: ${err?.message || err}`);
+    } catch {
+      this.logger.error("Échec de la connexion à Resend.");
       return { delivered: false, error: "network" };
     }
   }

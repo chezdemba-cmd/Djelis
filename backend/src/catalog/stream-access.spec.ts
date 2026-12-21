@@ -111,4 +111,23 @@ describe("Streaming territorial access", () => {
     });
     await denied(req({ "x-vercel-ip-country": "SN" }));
   });
+
+  it("allows premium audio during launch only, while retaining country checks", async () => {
+    prisma.content.findFirst.mockResolvedValue({
+      type: "AUDIO",
+      isPremium: true,
+      episodes: [],
+      trailerCfId: "https://cdn.example.com/clip.mp4",
+    });
+    process.env.VERCEL = "1";
+    const request = req({ "x-vercel-ip-country": "SN" });
+    await denied(request);
+    process.env.LAUNCH_MODE = "true";
+    await denied(req({ "x-vercel-ip-country": "FR" }));
+    await expect(
+      controller.getStreamToken(request, contentId)
+    ).resolves.toEqual({
+      signed_url: "https://cdn.example.com/clip.mp4",
+    });
+  });
 });

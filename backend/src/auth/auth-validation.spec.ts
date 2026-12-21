@@ -10,6 +10,8 @@ describe("Auth HTTP validation with production configuration", () => {
   const service = {
     register: jest.fn().mockResolvedValue({ access_token: "test" }),
     login: jest.fn().mockResolvedValue({ access_token: "test" }),
+    forgotPassword: jest.fn().mockResolvedValue({ success: true }),
+    resetPassword: jest.fn().mockResolvedValue({ success: true }),
   };
 
   beforeAll(async () => {
@@ -84,6 +86,36 @@ describe("Auth HTTP validation with production configuration", () => {
       expect(service.register).not.toHaveBeenCalled();
     }
   );
+
+  it.each([
+    ["forgot-password", { email: "invalid" }],
+    ["forgot-password", { email: { address: "person@example.org" } }],
+    ["forgot-password", { email: "person@example.org", userId: "other" }],
+    ["reset-password", { token: "invalid", new_password: "password123" }],
+    ["reset-password", { token: "a".repeat(64), new_password: "short" }],
+    ["reset-password", { token: "a".repeat(64), new_password: 12345678 }],
+  ])("rejects malformed %s requests", async (route, body) => {
+    await request(app.getHttpServer())
+      .post("/api/v1/auth/" + route)
+      .send(body)
+      .expect(400);
+    expect(service.forgotPassword).not.toHaveBeenCalled();
+    expect(service.resetPassword).not.toHaveBeenCalled();
+  });
+
+  it("accepts the recovery and reset forms", async () => {
+    await request(app.getHttpServer())
+      .post("/api/v1/auth/forgot-password")
+      .send({ email: " person@example.org " })
+      .expect(200);
+    expect(service.forgotPassword).toHaveBeenCalledWith("person@example.org");
+    const token = "b".repeat(64);
+    await request(app.getHttpServer())
+      .post("/api/v1/auth/reset-password")
+      .send({ token, new_password: "password123" })
+      .expect(200);
+    expect(service.resetPassword).toHaveBeenCalledWith(token, "password123");
+  });
 
   it("retains header-based device identification", async () => {
     await request(app.getHttpServer())

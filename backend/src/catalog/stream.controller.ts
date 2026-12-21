@@ -116,11 +116,8 @@ export class StreamController {
       profileId: profile.id,
       isFinished: false,
       progressSeconds: { gt: 0 },
+      content: { isActive: true, ...(type ? { type } : {}) },
     };
-
-    if (type) {
-      whereClause.content = { type };
-    }
 
     const history = await this.prisma.watchHistory.findMany({
       where: whereClause,
@@ -135,7 +132,10 @@ export class StreamController {
     });
 
     return history.map(({ content, episode, ...row }) => {
-      const safe = stripMediaRefs({ ...content, episodes: episode ? [episode] : [] });
+      const safe = stripMediaRefs({
+        ...content,
+        episodes: episode ? [episode] : [],
+      });
       const { episodes, ...item } = safe;
       return { ...row, content: item, episode: episodes[0] || null };
     });
@@ -149,8 +149,12 @@ export class StreamController {
     @Body("content_id") contentId: string,
     @Body("episode_id") episodeId?: string
   ) {
-    if (typeof contentId !== "string" || !UUID_RE.test(contentId) ||
-        (episodeId != null && (typeof episodeId !== "string" || !UUID_RE.test(episodeId)))) {
+    if (
+      typeof contentId !== "string" ||
+      !UUID_RE.test(contentId) ||
+      (episodeId != null &&
+        (typeof episodeId !== "string" || !UUID_RE.test(episodeId)))
+    ) {
       throw new HttpException("Identifiant invalide", HttpStatus.BAD_REQUEST);
     }
     // Vérification des droits d'accès
@@ -286,7 +290,10 @@ export class StreamController {
         objectPath = m ? decodeURIComponent(m[1]) : null;
       } else {
         if (needsToken(ref)) {
-          throw new HttpException("Média indisponible", HttpStatus.SERVICE_UNAVAILABLE);
+          throw new HttpException(
+            "Média indisponible",
+            HttpStatus.SERVICE_UNAVAILABLE
+          );
         }
         // Média hébergé ailleurs (échantillons) : rien à signer.
         return ref;

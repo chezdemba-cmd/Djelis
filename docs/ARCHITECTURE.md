@@ -1,6 +1,12 @@
 ﻿# Architecture de Djeli’S
 
-État du 12 novembre 2026, complété le 18 décembre pour les médias sur Hostinger.
+État du 12 novembre 2026, complété le 21 décembre pour le catalogue et les comptes.
+
+## Récupération du compte et publication du catalogue
+
+Le web et Flutter envoient l’adresse à `POST /api/v1/auth/forgot-password`. Le lien reçu ouvre la page web `/reset-password`, y compris depuis un téléphone. La consommation du lien et la suppression des sessions en base forment une seule transaction. Voir [le contrat Auth](../backend/src/auth/README.md).
+
+La publication dépend de `Content.isActive`. Les fiches masquées sont exclues du catalogue, de la lecture, des favoris et de la reprise, sans supprimer les données. Le lecteur ne remplace jamais un média absent par une démo. Les pages publiques de présentation et d’information figurent dans `/sitemap.xml`. Le fichier `/robots.txt` sert au référencement et les contrôles d’accès restent dans l’API.
 
 ## Médias du catalogue sur Hostinger
 

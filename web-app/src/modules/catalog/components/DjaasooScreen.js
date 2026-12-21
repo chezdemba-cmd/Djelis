@@ -1,3 +1,4 @@
+import { useCatalog, CatalogNotice } from "./useCatalog";
 import { useState, useEffect } from "react";
 import { getCatalog, getFavorites, addFavorite, removeFavorite, isKidsFriendly, rentContent } from "@/modules/catalog/data/catalog";
 import DetailsModal from "@/modules/catalog/components/DetailsModal";
@@ -7,24 +8,13 @@ import HeroCarousel from "@/modules/catalog/components/HeroCarousel";
 
 export default function DjaasooScreen({ currentProfile }) {
   const [activeTab, setActiveTab] = useState("cinema");
-  const [catalog, setCatalog] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { items: catalog, isLoading, failed, retry } = useCatalog(getCatalog);
   const [lastWatched, setLastWatched] = useState(null);
   const [selectedItem, setSelectedItem] = useState(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [playingVideo, setPlayingVideo] = useState(null);
   const [isVideoOpen, setIsVideoOpen] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState(new Set());
-
-  useEffect(() => {
-    const loadCatalog = async () => {
-      setIsLoading(true);
-      const data = await getCatalog();
-      setCatalog(data);
-      setIsLoading(false);
-    };
-    loadCatalog();
-  }, []);
 
   // Les favoris sont propres à chaque profil : on les recharge à chaque changement.
   useEffect(() => {
@@ -96,8 +86,8 @@ export default function DjaasooScreen({ currentProfile }) {
     setPlayingVideo(null);
   };
 
-  if (isLoading) {
-    return <div style={{ padding: "40px", textAlign: "center" }}>Chargement du catalogue...</div>;
+  if (isLoading || failed || !catalog.length) {
+    return <CatalogNotice isLoading={isLoading} failed={failed} retry={retry} />;
   }
 
   return (

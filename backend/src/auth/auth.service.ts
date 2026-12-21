@@ -3,6 +3,7 @@ import {
   ConflictException,
   UnauthorizedException,
   BadRequestException,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
 import { RegisterDto } from "./dto/register.dto";
@@ -299,8 +300,19 @@ export class AuthService {
   }
 
   async forgotPassword(email: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } });
-    if (user) {
+    if (!this.email.isConfigured()) {
+      throw new ServiceUnavailableException(
+        "La récupération par e-mail est temporairement indisponible."
+      );
+    }
+    // Older mobile accounts may use mixed case. Never pick an ambiguous match.
+    const users = await this.prisma.user.findMany({
+      where: { email: { equals: email, mode: "insensitive" }, isActive: true },
+      select: { id: true, email: true },
+      take: 2,
+    });
+    const user = users.length === 1 ? users[0] : null;
+    if (user?.email) {
       const token = crypto.randomBytes(32).toString("hex");
       const passwordResetTokenHash = crypto
         .createHash("sha256")
@@ -313,25 +325,25 @@ export class AuthService {
         data: { passwordResetTokenHash, passwordResetExpiresAt },
       });
 
-      const appUrl = process.env.APP_URL || "https://djelis.com";
+      const appUrl = (process.env.APP_URL || "https://djelis.com").replace(
+        /\/+$/,
+        ""
+      );
       const resetUrl = `${appUrl}/reset-password?token=${token}`;
-      await this.email.sendPasswordReset(email, resetUrl);
-
-      // En dev, on journalise aussi le lien (Resend peut être non configuré).
-      if (
-        process.env.NODE_ENV !== "production" &&
-        process.env.AUTH_DEBUG_CODES === "true"
-      ) {
-        console.warn(
-          `[AUTH DEBUG] Password reset token for ${email}: ${token}`
-        );
+      const delivery = await this.email.sendPasswordReset(user.email, resetUrl);
+      if (!delivery.delivered) {
+        await this.prisma.user.updateMany({
+          where: { id: user.id, passwordResetTokenHash },
+          data: { passwordResetTokenHash: null, passwordResetExpiresAt: null },
+        });
       }
     }
 
     // Réponse générique dans tous les cas pour éviter l'énumération de comptes.
     return {
       success: true,
-      message: "Si ce compte existe, un lien de réinitialisation a été envoyé.",
+      message:
+        "Si ce compte existe, vous recevrez un lien de réinitialisation.",
     };
   }
 
@@ -360,17 +372,27 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        passwordHash,
-        passwordResetTokenHash: null,
-        passwordResetExpiresAt: null,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.user.updateMany({
+        where: {
+          id: user.id,
+          isActive: true,
+          passwordResetTokenHash: tokenHash,
+          passwordResetExpiresAt: { gt: new Date() },
+        },
+        data: {
+          passwordHash,
+          passwordResetTokenHash: null,
+          passwordResetExpiresAt: null,
+        },
+      });
+      if (changed.count !== 1) {
+        throw new UnauthorizedException(
+          "Lien de réinitialisation invalide ou expiré."
+        );
+      }
+      await tx.session.deleteMany({ where: { userId: user.id } });
     });
-
-    // Invalide toutes les sessions actives par sécurité après un changement de mot de passe.
-    await this.prisma.session.deleteMany({ where: { userId: user.id } });
 
     return { success: true };
   }

@@ -1,19 +1,16 @@
 import { useState, useEffect } from "react";
-import { getCatalog, searchCatalog } from "@/modules/catalog/data/catalog";
+import { getCatalog, getAudioCatalog, searchCatalog } from "@/modules/catalog/data/catalog";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
 
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
-  const [allData, setAllData] = useState([]);
+  const [allData, setAllData] = useState(null);
   const [results, setResults] = useState([]);
   const isSearching = query.trim().length > 0;
 
   useEffect(() => {
-    const loadData = async () => {
-      const data = await getCatalog();
-      setAllData(data);
-    };
-    loadData();
+    const load = LAUNCH_MODE ? getAudioCatalog : getCatalog;
+    load().then(setAllData).catch(() => setAllData(null));
   }, []);
 
   useEffect(() => {
@@ -30,10 +27,10 @@ export default function SearchScreen() {
         setResults(apiResults);
       } else {
         // Backend indisponible: repli sur un filtrage local du catalogue déjà chargé.
-        setResults(allData.filter(item =>
+        setResults(allData?.filter(item =>
           item.title.toLowerCase().includes(trimmed.toLowerCase()) ||
           item.synopsis?.toLowerCase().includes(trimmed.toLowerCase())
-        ));
+        ) ?? null);
       }
     }, 300);
 
@@ -72,7 +69,9 @@ export default function SearchScreen() {
         
         {isSearching && (
           <div className="search-page-results">
-            {results.length > 0 ? (
+            {results === null ? (
+              <p role="alert">Recherche indisponible. Réessayez plus tard.</p>
+            ) : results.length > 0 ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '16px' }}>
                 {results.map(item => (
                   <div key={item.id} className="media-card tv-focusable">

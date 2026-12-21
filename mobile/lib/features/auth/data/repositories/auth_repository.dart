@@ -13,6 +13,16 @@ class AuthRepository {
       : _api = api,
         _storage = storage;
 
+  Future<void> requestPasswordReset(String email) async {
+    final response = await _api.post<Map<String, dynamic>>(
+      '/auth/forgot-password',
+      data: {'email': email.trim().toLowerCase()},
+    );
+    if (response['success'] != true) {
+      throw const FormatException('Réponse de récupération invalide');
+    }
+  }
+
   Future<AuthTokens> loginWithEmail({
     required String email,
     required String password,

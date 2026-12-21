@@ -7,7 +7,7 @@ import MobileDrawer from "@/app/components/MobileDrawer";
 import BottomNav from "@/app/components/BottomNav";
 import { useSession } from "@/shared/session/SessionContext";
 import { readAccessToken } from "@/shared/auth/authClient";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 export default function LayoutClient({ children }) {
   const [isPlansOpen, setIsPlansOpen] = useState(false);
@@ -17,6 +17,7 @@ export default function LayoutClient({ children }) {
   const contentRef = useRef(null);
   const { isLoading, login } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
 
   // Le contenu défile dans .app-content (pas la fenêtre) : le listener doit
   // être posé sur ce conteneur pour que le header devienne opaque au scroll.
@@ -29,7 +30,7 @@ export default function LayoutClient({ children }) {
     return () => el.removeEventListener("scroll", onScroll);
   }, [isLoading]);
 
-  if (isLoading) {
+  if (isLoading && !["/", "/privacy", "/terms", "/delete-account", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname)) {
     return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chargement...</div>;
   }
 

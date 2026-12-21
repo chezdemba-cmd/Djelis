@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { storeAccessToken, clearClientAuth } from "@/shared/auth/authClient";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
 
@@ -151,6 +152,11 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
               <div className="form-group">
                 <label>Mot de passe</label>
                 <input type="password" placeholder="Min. 8 caractères" required className="form-input" />
+                {isLogin && authMethod === "email" && (
+                  <Link href="/forgot-password" onClick={onClose} className="tv-focusable" style={{ color: "#ffb300" }}>
+                    Mot de passe oublié ?
+                  </Link>
+                )}
               </div>
 
               <button type="submit" className="modal-action-btn tv-focusable" style={{ marginTop: "24px" }}>

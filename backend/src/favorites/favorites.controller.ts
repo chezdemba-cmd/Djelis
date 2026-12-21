@@ -35,7 +35,7 @@ export class FavoritesController {
     if (!profile) return [];
 
     const favorites = await this.prisma.favorite.findMany({
-      where: { profileId: profile.id },
+      where: { profileId: profile.id, content: { isActive: true } },
       include: { content: true },
       orderBy: { createdAt: "desc" },
     });

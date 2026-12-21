@@ -135,8 +135,18 @@ class _ErrorInterceptor extends Interceptor {
       appException = const NetworkException();
     } else {
       final code = err.response?.statusCode;
-      final msg = (err.response?.data as Map?)?['message'] as String?;
-      if (code == 401) {
+      final body = err.response?.data;
+      final message = body is Map ? body['message'] : null;
+      final msg = message is String ? message : null;
+      if (code == 429) {
+        appException = const AppException(
+            'Trop de demandes. Réessayez plus tard.',
+            statusCode: 429);
+      } else if (code == 400 &&
+          err.requestOptions.path == '/auth/forgot-password') {
+        appException = const AppException('Vérifiez votre adresse e-mail.',
+            statusCode: 400);
+      } else if (code == 401) {
         appException = UnauthorizedException(msg ?? 'Session expirée');
       } else if (code == 404) {
         appException = NotFoundException(msg ?? 'Introuvable');

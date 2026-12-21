@@ -1,25 +1,15 @@
-import { useState, useEffect } from "react";
+import { useCatalog, CatalogNotice } from "./useCatalog";
+import { useState } from "react";
 import { getAudioCatalog } from "@/modules/catalog/data/catalog";
 import ContinueWatching from "@/modules/catalog/components/ContinueWatching";
 import HeroCarousel from "@/modules/catalog/components/HeroCarousel";
 
 export default function DjelisonScreen({ currentProfile, onPlayAudio }) {
   const [activeTab, setActiveTab] = useState("music");
-  const [audioCatalog, setAudioCatalog] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { items: audioCatalog, isLoading, failed, retry } = useCatalog(getAudioCatalog);
 
-  useEffect(() => {
-    const loadAudio = async () => {
-      setIsLoading(true);
-      const data = await getAudioCatalog();
-      setAudioCatalog(data);
-      setIsLoading(false);
-    };
-    loadAudio();
-  }, []);
-
-  if (isLoading) {
-    return <div style={{ padding: "40px", textAlign: "center", color: "#ccc" }}>Chargement des morceaux & récits...</div>;
+  if (isLoading || failed || !audioCatalog.length) {
+    return <CatalogNotice isLoading={isLoading} failed={failed} retry={retry} />;
   }
 
   const musicList = audioCatalog.filter(
@@ -59,11 +49,14 @@ export default function DjelisonScreen({ currentProfile, onPlayAudio }) {
         </div>
       </div>
 
-      {activeTab === "music" && (
+      {activeTab === "music" && musicList.length === 0 && (
+        <p role="status">Aucune musique ni aucun clip disponible pour le moment.</p>
+      )}
+      {activeTab === "music" && musicList.length > 0 && (
         <div className="djelison-sub-tab-content active">
           {/* Grand écran carrousel animé avec les 10 dernières publications Musique & Clips */}
           <HeroCarousel
-            items={musicList.length > 0 ? musicList : audioCatalog}
+            items={musicList}
             onPlay={onPlayAudio}
             mediaType="video"
           />
@@ -71,7 +64,7 @@ export default function DjelisonScreen({ currentProfile, onPlayAudio }) {
           <div className="netflix-content-row" style={{ marginTop: "24px" }}>
             <h2 className="netflix-row-title">Morceaux & Clips Vidéos</h2>
             <div className="netflix-slider" style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
-              {(musicList.length > 0 ? musicList : audioCatalog).map((item) => (
+              {musicList.map((item) => (
                 <div
                   key={item.id}
                   className="audio-card tv-focusable"
@@ -149,11 +142,14 @@ export default function DjelisonScreen({ currentProfile, onPlayAudio }) {
         </div>
       )}
 
-      {activeTab === "podcasts" && (
+      {activeTab === "podcasts" && podcastList.length === 0 && (
+        <p role="status">Aucun podcast ni récit disponible pour le moment.</p>
+      )}
+      {activeTab === "podcasts" && podcastList.length > 0 && (
         <div className="djelison-sub-tab-content active">
           {/* Grand écran carrousel animé avec les 10 dernières publications Podcasts & Récits */}
           <HeroCarousel
-            items={podcastList.length > 0 ? podcastList : audioCatalog}
+            items={podcastList}
             onPlay={onPlayAudio}
             mediaType="audio"
           />
@@ -161,7 +157,7 @@ export default function DjelisonScreen({ currentProfile, onPlayAudio }) {
           <div className="netflix-content-row" style={{ marginTop: "24px" }}>
             <h2 className="netflix-row-title">Podcasts & Récits</h2>
             <div className="netflix-slider" style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
-              {(podcastList.length > 0 ? podcastList : audioCatalog).map((item) => (
+              {podcastList.map((item) => (
                 <div
                   key={item.id}
                   className="audio-card tv-focusable"

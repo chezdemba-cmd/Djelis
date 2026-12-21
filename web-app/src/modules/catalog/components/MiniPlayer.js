@@ -137,19 +137,7 @@ export default function MiniPlayer({ audioItem, onClose, currentProfile, onPlayb
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onEnded={() => setIsPlaying(false)}
-        onError={() => {
-          if (audioItem.requiresPlaybackToken) {
-            onPlaybackError?.();
-            return;
-          }
-          if (audioRef.current && !audioRef.current.src.includes('/assets/audio/')) {
-            const fallback = '/assets/audio/diarabi.mp3';
-            console.log("MiniPlayer: basculement automatique sur le fallback audio local:", fallback);
-            audioRef.current.src = fallback;
-            audioRef.current.load();
-            audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
-          }
-        }}
+        onError={() => onPlaybackError?.()}
       />
 
       <style dangerouslySetInnerHTML={{__html: `
