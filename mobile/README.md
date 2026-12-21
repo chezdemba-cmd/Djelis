@@ -1,5 +1,7 @@
 # Application Flutter Djeli’S
 
+Sur Android, `MainActivity` partage le moteur Flutter de `AudioServiceActivity` avec le service audio. La CI construit les deux variantes de test à partir du même code et vérifie que « Se connecter » apparaît sur un émulateur x86-64 Android 15. La variante ARM64 est destinée au téléphone. Tester la lecture, les commandes de notification et la reprise après interruption sur appareil réel.
+
 Le workflow GitHub Actions **Android et iOS** compile les deux applications. L’APK ARM64 de test utilise une clé temporaire et l’API publique de production. Une mise à jour avec une autre clé exige une réinstallation qui efface les données locales. Réserver cet APK à un appareil de test. Voir [la signature Play](docs/ANDROID_SIGNING.md) et [la préparation iOS et TestFlight](docs/IOS.md).
 
 Le fichier lib/main.dart assemble les dépôts et les BLoC. Le routeur lib/app/app_router.dart compose les neuf routes. Le réseau, le stockage sécurisé, le thème et la configuration restent dans core.
