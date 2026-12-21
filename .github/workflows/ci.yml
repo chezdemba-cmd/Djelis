@@ -145,7 +145,13 @@ jobs:
     - name: Build Web-App
       run: npm run build --prefix web-app
       env:
-        NEXT_PUBLIC_API_URL: http://localhost:3000
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+        NEXT_PUBLIC_LAUNCH_MODE: "true"
+
+    - name: Test du parcours web DjeliSon avec une API locale
+      run: |
+        npx playwright install --only-shell chromium
+        npm run test:browser --prefix web-app
 
   hostinger-production:
     name: Publier la révision validée pour Coolify

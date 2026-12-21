@@ -5,13 +5,19 @@ const isDjelisApi = /^(?:(?:https?:)?\/\/)?api\.djelis\.com(?:\/api\/v1)?\/?$/i.
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: {
+    remotePatterns: [
+      { protocol: "https", hostname: "api.djelis.com", port: "", pathname: "/api/v1/media/covers/*", search: "" },
+      { protocol: "https", hostname: "i.ytimg.com", port: "", pathname: "/vi/*/hqdefault.jpg", search: "" },
+    ],
+  },
   env: isDjelisApi ? { NEXT_PUBLIC_API_URL: 'https://api.djelis.com' } : {},
   async headers() {
     return [
       {
         source: '/(.*)',
         headers: [
-          { key: 'X-Djelis-Release', value: '2026-12-21.1' },
+          { key: 'X-Djelis-Release', value: '2026-12-22.1' },
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on'
@@ -34,7 +40,7 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; media-src 'self' https://api.djelis.com; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;"
+            value: "default-src 'self'; media-src 'self' blob: https://api.djelis.com; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https:; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;"
           }
         ],
       },

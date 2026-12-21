@@ -1,217 +1,48 @@
-import { useCatalog, CatalogNotice } from "./useCatalog";
 import { useState } from "react";
-import { getAudioCatalog } from "@/modules/catalog/data/catalog";
-import ContinueWatching from "@/modules/catalog/components/ContinueWatching";
-import HeroCarousel from "@/modules/catalog/components/HeroCarousel";
+import { getAudioCatalog, visibleToProfile } from "../data/catalog";
+import { useCatalog, CatalogNotice } from "./useCatalog";
+import { TrackGrid } from "./MediaLibrary";
+import ContinueWatching from "./ContinueWatching";
+import HeroCarousel from "./HeroCarousel";
+import styles from "./library.module.css";
 
-export default function DjelisonScreen({ currentProfile, onPlayAudio }) {
+export default function DjelisonScreen({ currentProfile, library }) {
   const [activeTab, setActiveTab] = useState("music");
-  const { items: audioCatalog, isLoading, failed, retry } = useCatalog(getAudioCatalog);
+  const { items, isLoading, failed, retry } = useCatalog(getAudioCatalog);
+  const catalog = items.filter(item => visibleToProfile(item, currentProfile));
 
-  if (isLoading || failed || !audioCatalog.length) {
+  if (isLoading || failed || !catalog.length) {
     return <CatalogNotice isLoading={isLoading} failed={failed} retry={retry} />;
   }
 
-  const musicList = audioCatalog.filter(
-    (item) =>
-      item.category === "music" ||
-      item.isClip ||
-      (item.genre && item.genre.toLowerCase().includes("musique"))
-  );
-
-  const podcastList = audioCatalog.filter(
-    (item) =>
-      item.category === "podcasts" &&
-      !item.isClip &&
-      !(item.genre && item.genre.toLowerCase().includes("musique"))
-  );
+  const tabs = [
+    { id: "music", label: "Musique et clips", icon: "music_note" },
+    { id: "podcasts", label: "Podcasts et récits", icon: "mic" },
+  ];
+  const tracks = catalog.filter(item => (item.isClip ? "music" : item.category) === activeTab);
 
   return (
-    <>
-      <ContinueWatching currentProfile={currentProfile} type="AUDIO" onResume={onPlayAudio} />
-
+    <section className="screen-tab active">
+      <ContinueWatching currentProfile={currentProfile} type="AUDIO" onResume={library.play} />
       <div className="djelison-tabs-container">
         <div className="djelison-tabs">
-          <button
-            className={`djelison-tab-btn tv-focusable ${activeTab === "music" ? "active" : ""}`}
-            onClick={() => setActiveTab("music")}
-          >
-            <span className="material-icons-round">music_note</span>
-            <span>Musique & Clips</span>
-          </button>
-          <button
-            className={`djelison-tab-btn tv-focusable ${activeTab === "podcasts" ? "active" : ""}`}
-            onClick={() => setActiveTab("podcasts")}
-          >
-            <span className="material-icons-round">mic</span>
-            <span>Podcasts & Récits</span>
-          </button>
+          {tabs.map(tab => (
+            <button key={tab.id} type="button" aria-pressed={activeTab === tab.id}
+              className={`djelison-tab-btn tv-focusable ${activeTab === tab.id ? "active" : ""}`}
+              onClick={() => setActiveTab(tab.id)}>
+              <span aria-hidden="true" className="material-icons-round">{tab.icon}</span>
+              <span>{tab.label}</span>
+            </button>
+          ))}
         </div>
       </div>
-
-      {activeTab === "music" && musicList.length === 0 && (
-        <p role="status">Aucune musique ni aucun clip disponible pour le moment.</p>
-      )}
-      {activeTab === "music" && musicList.length > 0 && (
-        <div className="djelison-sub-tab-content active">
-          {/* Grand écran carrousel animé avec les 10 dernières publications Musique & Clips */}
-          <HeroCarousel
-            items={musicList}
-            onPlay={onPlayAudio}
-            mediaType="video"
-          />
-
-          <div className="netflix-content-row" style={{ marginTop: "24px" }}>
-            <h2 className="netflix-row-title">Morceaux & Clips Vidéos</h2>
-            <div className="netflix-slider" style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
-              {musicList.map((item) => (
-                <div
-                  key={item.id}
-                  className="audio-card tv-focusable"
-                  onClick={() => onPlayAudio && onPlayAudio(item)}
-                  style={{
-                    cursor: "pointer",
-                    position: "relative",
-                    transition: "transform 0.25s ease",
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.04)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-                >
-                  <div
-                    className="audio-card-image"
-                    style={{
-                      backgroundImage: `url(${item.image})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                      borderRadius: "12px",
-                      height: "140px",
-                      position: "relative",
-                      overflow: "hidden",
-                    }}
-                  >
-                    {item.isClip && (
-                      <span
-                        style={{
-                          position: "absolute",
-                          top: "8px",
-                          right: "8px",
-                          background: "rgba(229, 9, 20, 0.9)",
-                          color: "white",
-                          padding: "3px 8px",
-                          borderRadius: "10px",
-                          fontSize: "11px",
-                          fontWeight: "bold",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "3px",
-                          boxShadow: "0 2px 6px rgba(0,0,0,0.4)",
-                        }}
-                      >
-                        <span className="material-icons-round" style={{ fontSize: "14px" }}>smart_display</span>
-                        Clip
-                      </span>
-                    )}
-                    <div
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        background: "rgba(0,0,0,0.3)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <span
-                        className="material-icons-round"
-                        style={{ fontSize: "40px", color: "rgba(255,255,255,0.9)", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.6))" }}
-                      >
-                        {item.isClip ? "play_circle_filled" : "play_circle"}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="audio-card-title" style={{ marginTop: "10px", fontWeight: "700", fontSize: "15px" }}>
-                    {item.title}
-                  </div>
-                  <div className="audio-card-subtitle" style={{ color: "#aaa", fontSize: "13px" }}>
-                    {item.artist}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "podcasts" && podcastList.length === 0 && (
-        <p role="status">Aucun podcast ni récit disponible pour le moment.</p>
-      )}
-      {activeTab === "podcasts" && podcastList.length > 0 && (
-        <div className="djelison-sub-tab-content active">
-          {/* Grand écran carrousel animé avec les 10 dernières publications Podcasts & Récits */}
-          <HeroCarousel
-            items={podcastList}
-            onPlay={onPlayAudio}
-            mediaType="audio"
-          />
-
-          <div className="netflix-content-row" style={{ marginTop: "24px" }}>
-            <h2 className="netflix-row-title">Podcasts & Récits</h2>
-            <div className="netflix-slider" style={{ display: "flex", flexWrap: "wrap", gap: "20px" }}>
-              {podcastList.map((item) => (
-                <div
-                  key={item.id}
-                  className="audio-card tv-focusable"
-                  onClick={() => onPlayAudio && onPlayAudio(item)}
-                  style={{
-                    cursor: "pointer",
-                    position: "relative",
-                    transition: "transform 0.25s ease",
-                  }}
-                  onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.04)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
-                >
-                  <div
-                    className="audio-card-image"
-                    style={{
-                      backgroundImage: `url(${item.image})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                      borderRadius: "12px",
-                      height: "140px",
-                      position: "relative",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <div
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        background: "rgba(0,0,0,0.3)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <span
-                        className="material-icons-round"
-                        style={{ fontSize: "40px", color: "rgba(255,255,255,0.9)", filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.6))" }}
-                      >
-                        play_circle
-                      </span>
-                    </div>
-                  </div>
-                  <div className="audio-card-title" style={{ marginTop: "10px", fontWeight: "700", fontSize: "15px" }}>
-                    {item.title}
-                  </div>
-                  <div className="audio-card-subtitle" style={{ color: "#aaa", fontSize: "13px" }}>
-                    {item.artist}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+      {tracks.length > 0 && <HeroCarousel key={activeTab} items={tracks} onPlay={library.play} mediaType="audio" />}
+      <div className={styles.section}>
+        <h2>{activeTab === "music" ? "Morceaux et clips" : "Podcasts et récits"}</h2>
+        {tracks.length > 0
+          ? <TrackGrid items={tracks} library={library} />
+          : <p role="status">Aucun titre dans cette rubrique pour le moment.</p>}
+      </div>
+    </section>
   );
 }

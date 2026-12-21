@@ -114,9 +114,11 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
   };
 
   useEffect(() => {
-    if (isOpen && videoRef.current) {
-      videoRef.current.play().catch(console.error);
-      setIsPlaying(true);
+    if (isOpen && videoUrl && videoRef.current) {
+      videoRef.current.play().catch(() => {
+        setIsPlaying(false);
+        setShowControls(true);
+      });
       resetControlsTimeout();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,8 +128,7 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
     e?.stopPropagation();
     if (videoRef.current) {
       if (videoRef.current.paused) {
-        videoRef.current.play();
-        setIsPlaying(true);
+        videoRef.current.play().catch(() => setIsPlaying(false));
       } else {
         videoRef.current.pause();
         setIsPlaying(false);
@@ -146,14 +147,6 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
       return;
     }
 
-    try {
-      const saved = JSON.parse(localStorage.getItem('djelis_last_watched') || 'null');
-      if (saved && saved.id === videoItem.id && saved.currentTime > 0 && saved.currentTime < total - 5) {
-        videoRef.current.currentTime = saved.currentTime;
-      }
-    } catch {
-      // Donnée de reprise invalide ou absente: on démarre simplement du début.
-    }
   };
 
   const handleTimeUpdate = () => {
@@ -164,19 +157,6 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
       setProgress(prog);
       setCurrentTime(formatTime(current));
       setDuration(formatTime(total));
-      
-      // Enregistrer l'avancement dans le localStorage pour le widget "Continuer la lecture"
-      if (videoItem && total > 0) {
-        localStorage.setItem('djelis_last_watched', JSON.stringify({
-          id: videoItem.id,
-          title: videoItem.title,
-          image: videoItem.image,
-          type: 'Video',
-          progress: prog,
-          videoUrl: videoItem.videoUrl,
-          currentTime: current
-        }));
-      }
     }
   };
 
@@ -200,8 +180,11 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
   const toggleFullscreen = (e) => {
     e?.stopPropagation();
     if (!document.fullscreenElement) {
-      containerRef.current?.requestFullscreen().catch(err => console.error(err));
-      setIsFullscreen(true);
+      if (containerRef.current?.requestFullscreen) {
+        containerRef.current.requestFullscreen().catch(() => videoRef.current?.webkitEnterFullscreen?.());
+      } else {
+        videoRef.current?.webkitEnterFullscreen?.();
+      }
     } else {
       document.exitFullscreen();
       setIsFullscreen(false);
@@ -233,7 +216,7 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
   if (youtubeId) {
     const src =
       `https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}` +
-      `?rel=0&modestbranding=1&playsinline=1&autoplay=1&color=white`;
+        `?rel=0&playsinline=1&autoplay=1&color=white&start=${Math.max(0, Math.floor(videoItem.startAt || 0))}`;
     return (
       <div
         className="video-player-overlay custom-player-overlay yt-player-overlay"
@@ -250,6 +233,7 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
         />
         <button
           className="custom-back-btn visible"
+          aria-label="Fermer le lecteur"
           onClick={(e) => {
             e.stopPropagation();
             if (document.fullscreenElement) document.exitFullscreen();

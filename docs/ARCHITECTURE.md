@@ -1,6 +1,6 @@
 ﻿# Architecture de Djeli’S
 
-État du 12 novembre 2026, complété le 21 décembre pour le catalogue et les comptes.
+État du 12 novembre 2026, complété le 22 décembre pour les clients web et mobile.
 
 ## Session web et limitation des requêtes
 
@@ -35,6 +35,10 @@ Dans Coolify, raccorder les applications web et API à cette branche validée. A
 En cas d’incident, suspendre les déploiements, conserver les volumes et vérifier la compatibilité des migrations avant le retour à une révision stable. Préférer un commit d’annulation sur `main` suivi des contrôles habituels.
 
 ## Client web
+
+L’accueil public charge une sélection de DjeliSon via `@/modules/catalog/data`. Une panne de la sélection laisse les liens de compte accessibles. Les fichiers de police et les icônes sont servis par Next. L’optimisation des images distantes est limitée aux pochettes de l’API et aux miniatures des clips YouTube. L’ajout à l’écran d’accueil ouvre le site en ligne.
+
+Les pages DjeliSon, recherche et favoris partagent le lecteur et la gestion des favoris dans le module catalogue. La sélection du profil détermine les résultats visibles. Le serveur valide les droits de lecture et l’appartenance des favoris. Le test Chromium de la CI utilise une API locale et des comptes fictifs.
 
 | Couche/module | Responsabilité | Entrées | Dépendances |
 | --- | --- | --- | --- |

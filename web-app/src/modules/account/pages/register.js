@@ -71,12 +71,12 @@ export default function RegisterPage() {
       <div className="login-card">
         <div className="login-header">
           <Link href="/" className="login-logo-link" title="Accueil Djeli'S">
-            <img src="/assets/logo.png" alt="Djeli'S" className="login-logo-img" />
+            <img src="/icons/djelis-180.png" alt="Djeli'S" className="login-logo-img" />
           </Link>
           <h1 className="login-title">Créer un compte gratuit</h1>
           <p className="login-subtitle">
             {LAUNCH_MODE
-              ? "Accédez gratuitement à DjeliSon : musique, clips, podcasts et récits."
+              ? "Profitez de la musique et des clips sur DjeliSon."
               : "Rejoignez Djeli'S pour vos films, séries et musiques."}
           </p>
         </div>
@@ -85,24 +85,24 @@ export default function RegisterPage() {
           <button
             type="button"
             className={`login-method-btn ${method === "email" ? "active" : ""}`}
-            onClick={() => { setMethod("email"); setErrorMsg(""); }}
+            onClick={() => { if (method !== "email") setIdentifier(""); setMethod("email"); setErrorMsg(""); }}
           >
-            <span className="material-icons-round" style={{ fontSize: 18 }}>email</span>
+            <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 18 }}>email</span>
             Email
           </button>
           <button
             type="button"
             className={`login-method-btn ${method === "phone" ? "active" : ""}`}
-            onClick={() => { setMethod("phone"); setErrorMsg(""); }}
+            onClick={() => { if (method !== "phone") setIdentifier(""); setMethod("phone"); setErrorMsg(""); }}
           >
-            <span className="material-icons-round" style={{ fontSize: 18 }}>phone</span>
+            <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 18 }}>phone</span>
             Téléphone
           </button>
         </div>
 
         {errorMsg && (
           <div className="login-error-banner" role="alert">
-            <span className="material-icons-round">error_outline</span>
+            <span aria-hidden="true" className="material-icons-round">error_outline</span>
             <span>{errorMsg}</span>
           </div>
         )}
@@ -113,7 +113,7 @@ export default function RegisterPage() {
               {method === "email" ? "Adresse Email" : "Numéro de Téléphone"}
             </label>
             <div className="login-input-wrapper">
-              <span className="material-icons-round login-input-icon">
+              <span aria-hidden="true" className="material-icons-round login-input-icon">
                 {method === "email" ? "alternate_email" : "call"}
               </span>
               <input
@@ -133,7 +133,7 @@ export default function RegisterPage() {
           <div className="login-form-group">
             <label className="login-label" htmlFor="reg-password">Mot de passe</label>
             <div className="login-input-wrapper">
-              <span className="material-icons-round login-input-icon">lock</span>
+              <span aria-hidden="true" className="material-icons-round login-input-icon">lock</span>
               <input
                 id="reg-password"
                 type={showPassword ? "text" : "password"}
@@ -149,9 +149,9 @@ export default function RegisterPage() {
                 type="button"
                 className="login-password-toggle"
                 onClick={() => setShowPassword(!showPassword)}
-                tabIndex={-1}
+                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
               >
-                <span className="material-icons-round" style={{ fontSize: 20 }}>
+                <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>
                   {showPassword ? "visibility_off" : "visibility"}
                 </span>
               </button>
@@ -171,7 +171,7 @@ export default function RegisterPage() {
             ) : (
               <>
                 <span>Créer mon compte</span>
-                <span className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
+                <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
               </>
             )}
           </button>
@@ -181,6 +181,10 @@ export default function RegisterPage() {
           <div className="login-footer-register">
             Déjà un compte ?
             <Link href="/login" className="login-link-gold">Se connecter</Link>
+          </div>
+          <div className="login-footer-register">
+            <Link href="/terms" className="login-back-home">Conditions d’utilisation</Link> ·{" "}
+            <Link href="/privacy" className="login-back-home">Confidentialité</Link>
           </div>
         </div>
       </div>

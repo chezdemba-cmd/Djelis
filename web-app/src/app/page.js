@@ -1,57 +1,151 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/shared/session/SessionContext";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { getAudioCatalog, isKidsFriendly } from "@/modules/catalog/data";
+import styles from "./page.module.css";
+
+function InstallLink() {
+  const [prompt, setPrompt] = useState(null);
+  const [instructions, setInstructions] = useState(false);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    const ready = event => {
+      event.preventDefault();
+      setPrompt(event);
+    };
+    const done = () => setInstalled(true);
+    window.addEventListener("beforeinstallprompt", ready);
+    window.addEventListener("appinstalled", done);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", ready);
+      window.removeEventListener("appinstalled", done);
+    };
+  }, []);
+
+  if (installed) return null;
+  return (
+    <div className={styles.install}>
+      <button type="button" aria-expanded={instructions} onClick={async () => {
+        if (!prompt) return setInstructions(!instructions);
+        setPrompt(null);
+        try {
+          await prompt.prompt();
+        } catch {
+          setInstructions(true);
+        }
+      }}>
+        <span className="material-icons-round" aria-hidden="true">install_mobile</span>
+        Ajouter à l’écran d’accueil
+      </button>
+      {instructions && (
+        <p>Sur iPhone ou iPad, ouvrez le site dans Safari, touchez Partager puis « Sur l’écran d’accueil ». Sur Android, ouvrez le menu de Chrome puis « Ajouter à l’écran d’accueil ».</p>
+      )}
+    </div>
+  );
+}
+
+function Cover({ item }) {
+  const [unavailable, setUnavailable] = useState(false);
+  const src = unavailable ? "/icons/djelis-512.png" : item.image;
+  const optimize = /^https:\/\/(?:api\.djelis\.com\/api\/v1\/media\/covers\/[^/?#]+|i\.ytimg\.com\/vi\/[\w-]{11}\/hqdefault\.jpg)$/.test(src);
+  return <Image src={src} unoptimized={!optimize} alt="" width={420} height={246}
+    sizes="(max-width: 760px) 50vw, 320px" onError={() => setUnavailable(true)} />;
+}
+
+function Selection() {
+  const [titles, setTitles] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const dialog = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    getAudioCatalog().then(items => {
+      if (!active) return;
+      const covers = new Set();
+      const selection = items.filter(item => {
+        if (!isKidsFriendly(item.age) || !item.coverKey || covers.has(item.coverKey)) return false;
+        covers.add(item.coverKey);
+        return true;
+      });
+      setTitles(selection.slice(0, 5));
+    }).catch(() => {
+      // La page publique reste utilisable pendant une panne du catalogue.
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (!titles.length) return null;
+  return (
+    <section className={styles.selection} aria-labelledby="selection-title">
+      <h2 id="selection-title">À découvrir sur DjeliSon</h2>
+      <div className={styles.titles}>
+        {titles.map(item => (
+          <button type="button" key={item.id} aria-haspopup="dialog" className={styles.title} onClick={() => {
+            setSelected(item);
+            dialog.current.showModal();
+          }}>
+            <Cover item={item} />
+            <strong>{item.title}</strong>
+            <span>{item.isClip ? "Clip" : item.genre}</span>
+          </button>
+        ))}
+      </div>
+      <dialog className={styles.preview} ref={dialog} aria-labelledby="title-name" onClose={() => setSelected(null)}>
+        {selected && <>
+          <Cover item={selected} />
+          <h2 id="title-name">{selected.title}</h2>
+          <p>Connectez-vous pour retrouver ce titre dans la rubrique DjeliSon.</p>
+          <Link className={styles.cta} href="/login">Se connecter</Link>
+          <Link className={styles.register} href="/register">Créer un compte</Link>
+        </>}
+        <button type="button" aria-label="Fermer" onClick={() => dialog.current.close()}>
+          <span className="material-icons-round" aria-hidden="true">close</span>
+        </button>
+      </dialog>
+    </section>
+  );
+}
 
 export default function Home() {
-  const { isAuthenticated, currentProfile } = useSession();
+  const { isAuthenticated, isLoading } = useSession();
   const router = useRouter();
 
   useEffect(() => {
-    if (isAuthenticated) {
-      if (currentProfile) {
-        router.push('/browse');
-      } else {
-        router.push('/browse');
-      }
-    }
-  }, [isAuthenticated, currentProfile, router]);
+    if (isAuthenticated) router.replace("/browse");
+  }, [isAuthenticated, router]);
 
   return (
-    <div className="landing-screen" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', minHeight: '70vh', textAlign: 'center', padding: '20px', gap: '30px', animation: 'fadeIn 0.5s ease-out' }}>
-      <div className="landing-bg-animation"></div>
-      <div className="landing-overlay"></div>
-      <div style={{ position: 'relative', zIndex: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '30px' }}>
-        <h1 style={{ fontSize: 'clamp(26px, 5vw, 44px)', fontWeight: '900', color: 'white', maxWidth: '800px', lineHeight: '1.2', margin: '0 0 10px 0', textShadow: '0 4px 20px rgba(0,0,0,0.8)' }}>
-          {LAUNCH_MODE ? (
-            <>
-              Musique, Clips & Contes <br />
-              <span style={{ color: '#ffb300' }}>gratuits</span>{" "}en Afrique de l'Ouest
-            </>
-          ) : (
-            <>
-              Films, Séries & Contes <br />
-              <span style={{ color: '#ffb300' }}>Illimités</span>{" "}en Afrique de l'Ouest
-            </>
-          )}
-        </h1>
-        <p style={{ fontSize: 'clamp(15px, 1.8vw, 18px)', color: '#eee', maxWidth: '600px', margin: '0', textShadow: '0 2px 10px rgba(0,0,0,0.8)', fontWeight: '500' }}>
-          {LAUNCH_MODE
-            ? "DjeliSon est ouvert et 100% gratuit : musique, clips, podcasts et récits. DjaaSoo (films, séries, théâtre) arrive très bientôt."
-            : "Découvrez le meilleur du cinéma avec DjaaSoo et de la musique traditionnelle avec DjeliSon. Regardez et écoutez vos artistes préférés."}
-        </p>
-        <button
-          className="tv-focusable"
-          onClick={() => router.push(LAUNCH_MODE ? '/register' : '/login')}
-          style={{ background: 'linear-gradient(135deg, #ffb300, #ff4081)', color: 'white', border: 'none', padding: '16px 40px', borderRadius: '30px', fontSize: '18px', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 8px 30px rgba(255, 64, 129, 0.6)', transition: 'transform 0.3s, box-shadow 0.3s' }}
-          onMouseOver={e => e.currentTarget.style.transform = 'scale(1.05)'}
-          onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'}
-        >
-          {LAUNCH_MODE ? "Créer un compte gratuit" : "Commencer l'aventure"}
-        </button>
-      </div>
+    <div className={styles.home}>
+      <section className={styles.hero}>
+        <div className={styles.art}>
+          <Image src="/assets/kora.png" alt="" fill preload sizes="(max-width: 760px) 140vw, 72vw" />
+        </div>
+        <div className={styles.copy}>
+          <p className={styles.eyebrow}>{LAUNCH_MODE ? "DjeliSon · Accès gratuit" : "DjaaSoo & DjeliSon"}</p>
+          <h1>Les voix de <br /><em>l’Afrique de l’Ouest</em></h1>
+          <p className={styles.description}>{LAUNCH_MODE
+            ? "Écoutez les artistes de la région et regardez leurs clips, gratuitement et sans abonnement."
+            : "Retrouvez les films, les séries et la musique d’Afrique de l’Ouest au même endroit."}</p>
+          <Link href={LAUNCH_MODE ? "/register" : "/login"} className={styles.cta}>
+            {LAUNCH_MODE ? "Créer un compte gratuit" : "Commencer"}
+            <span className="material-icons-round" aria-hidden="true">arrow_forward</span>
+          </Link>
+          <InstallLink />
+        </div>
+      </section>
+      {!isLoading && !isAuthenticated && <Selection />}
+      <footer className={styles.footer}>
+        <span>© Djeli’S</span>
+        <Link href="/privacy">Confidentialité</Link>
+        <Link href="/terms">Conditions d’utilisation</Link>
+        <Link href="/delete-account">Supprimer mon compte</Link>
+      </footer>
     </div>
   );
 }

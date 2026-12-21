@@ -2,6 +2,8 @@
 
 Périmètre : connexion, inscription, vérification, réinitialisation, profils, compte et modale de connexion/offres.
 
+Les écrans publics de connexion et de récupération partagent la feuille de style `login.css`. Le sélecteur n’affiche que les profils renvoyés par Nest. Une liste vide invite à créer un profil. Une panne propose de réessayer. Le compte propose de changer de profil ou de joindre le support par e-mail.
+
 Les deux interfaces de connexion par e-mail ouvrent `/forgot-password`. La réponse reste neutre pour les demandes acceptées. Le lien reçu ouvre `/reset-password` et un lien incomplet ou expiré permet de renouveler la demande. Ces pages sont exclues de l’indexation.
 
 Entrée UI : index.js. Entrée données : data.js (deleteMyAccount). Les routes Next composent les pages.

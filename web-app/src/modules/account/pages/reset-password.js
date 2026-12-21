@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
       <div className="login-card">
         <div className="login-header">
           <Link href="/" className="login-logo-link" title="Accueil Djeli'S">
-            <img src="/assets/logo.png" alt="Djeli'S" className="login-logo-img" />
+            <img src="/icons/djelis-180.png" alt="Djeli'S" className="login-logo-img" />
           </Link>
           <h1 className="login-title">Nouveau mot de passe</h1>
         </div>
@@ -75,26 +75,26 @@ export default function ResetPasswordPage() {
               role="status"
               style={{ background: "rgba(46,160,67,0.15)", color: "#2ea043" }}
             >
-              <span className="material-icons-round">check_circle</span>
+              <span aria-hidden="true" className="material-icons-round">check_circle</span>
               <span>Mot de passe mis à jour. Vous pouvez vous reconnecter.</span>
             </div>
             <Link href="/login" className="login-submit-btn tv-focusable" style={{ textDecoration: "none" }}>
               <span>Se connecter</span>
-              <span className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
+              <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
             </Link>
           </>
         ) : token === undefined ? (
           <p role="status">Vérification du lien…</p>
         ) : !token ? (
           <div className="login-error-banner" role="alert">
-            <span className="material-icons-round">error_outline</span>
+            <span aria-hidden="true" className="material-icons-round">error_outline</span>
             <span>Le lien est incomplet.</span>
           </div>
         ) : (
           <>
             {errorMsg && (
               <div className="login-error-banner" role="alert">
-                <span className="material-icons-round">error_outline</span>
+                <span aria-hidden="true" className="material-icons-round">error_outline</span>
                 <span>{errorMsg}</span>
               </div>
             )}
@@ -103,7 +103,7 @@ export default function ResetPasswordPage() {
               <div className="login-form-group">
                 <label className="login-label" htmlFor="new-password">Nouveau mot de passe</label>
                 <div className="login-input-wrapper">
-                  <span className="material-icons-round login-input-icon">lock</span>
+                  <span aria-hidden="true" className="material-icons-round login-input-icon">lock</span>
                   <input
                     id="new-password"
                     maxLength={128}
@@ -120,9 +120,9 @@ export default function ResetPasswordPage() {
                     type="button"
                     className="login-password-toggle"
                     onClick={() => setShowPassword(!showPassword)}
-                    tabIndex={-1}
+                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                   >
-                    <span className="material-icons-round" style={{ fontSize: 20 }}>
+                    <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>
                       {showPassword ? "visibility_off" : "visibility"}
                     </span>
                   </button>
@@ -132,7 +132,7 @@ export default function ResetPasswordPage() {
               <div className="login-form-group">
                 <label className="login-label" htmlFor="confirm-password">Confirmer le mot de passe</label>
                 <div className="login-input-wrapper">
-                  <span className="material-icons-round login-input-icon">lock</span>
+                  <span aria-hidden="true" className="material-icons-round login-input-icon">lock</span>
                   <input
                     id="confirm-password"
                     maxLength={128}
@@ -161,7 +161,7 @@ export default function ResetPasswordPage() {
                 ) : (
                   <>
                     <span>Réinitialiser</span>
-                    <span className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
+                    <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
                   </>
                 )}
               </button>

@@ -35,7 +35,7 @@ export default function HeroCarousel({
 
   // Défilement automatique
   useEffect(() => {
-    if (count <= 1 || isPaused) return undefined;
+    if (count <= 1 || isPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
 
     timerRef.current = setInterval(() => {
       nextSlide();

@@ -24,7 +24,7 @@ export default function Navbar({ onOpenLogin, onOpenMobileMenu, isScrolled }) {
   return (
     <header className={`netflix-navbar ${isScrolled ? "scrolled" : ""}`}>
       <div className="navbar-left">
-        {onOpenMobileMenu && (
+        {isAuthenticated && currentProfile && onOpenMobileMenu && (
           <button 
             type="button"
             className="mobile-hamburger-btn" 
@@ -35,10 +35,11 @@ export default function Navbar({ onOpenLogin, onOpenMobileMenu, isScrolled }) {
           </button>
         )}
 
-        <Link href={isAuthenticated && currentProfile ? "/browse" : "/"} style={{ textDecoration: 'none' }}>
-          <h1 className="netflix-logo" style={{ color: '#E50914', margin: 0, fontSize: 'clamp(20px, 4vw, 24px)', cursor: 'pointer', fontFamily: 'Arial, sans-serif', fontWeight: '900', letterSpacing: '1px' }}>
-            DJELI'S
-          </h1>
+        <Link className="djelis-brand" href={isAuthenticated && currentProfile ? "/browse" : "/"} aria-label="Djeli’S, accueil">
+          <svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round">
+            <path d="M3 16v6M10 9v18M17 4v28M24 11v14M31 15v6"/>
+          </svg>
+          Djeli’S
         </Link>
         
         {isAuthenticated && currentProfile !== null && (
@@ -57,42 +58,39 @@ export default function Navbar({ onOpenLogin, onOpenMobileMenu, isScrolled }) {
       <div className="navbar-right">
         {isAuthenticated && currentProfile !== null && (
           <>
-            <Link href="/search" className="icon-btn tv-focusable" style={{ textDecoration: 'none' }}>
+            <Link href="/search" aria-label="Rechercher" className="icon-btn tv-focusable" style={{ textDecoration: 'none' }}>
               <span className="material-icons-round">search</span>
             </Link>
-            <button className="icon-btn tv-focusable">
-              <span className="material-icons-round">notifications</span>
-            </button>
             
             <div className="navbar-profile-menu">
-              <div className="navbar-profile-trigger" onClick={(e) => { e.stopPropagation(); setIsProfileMenuOpen(!isProfileMenuOpen); }}>
-                <div className="mini-avatar" style={{ background: `linear-gradient(to bottom, ${currentProfile.color}dd, ${currentProfile.color})` }}>
+              <button type="button" className="navbar-profile-trigger" aria-expanded={isProfileMenuOpen} aria-label="Menu du profil" onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}>
+                <span className="mini-avatar" style={{ background: `linear-gradient(to bottom, ${currentProfile.color}dd, ${currentProfile.color})` }}>
                    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: '100%' }}>
                     <circle cx="30" cy="40" r="4" fill="white" />
                     <circle cx="70" cy="40" r="4" fill="white" />
                     <path d="M 30 65 Q 50 80 70 65" stroke="white" strokeWidth="4" strokeLinecap="round" fill="none" />
                   </svg>
-                </div>
+                </span>
                 <span className="material-icons-round drop-icon" style={{ transform: isProfileMenuOpen ? 'rotate(180deg)' : 'none' }}>arrow_drop_down</span>
-              </div>
+              </button>
               
               {isProfileMenuOpen && (
                 <div className="profile-dropdown-content">
                   <Link href="/profile" className="dropdown-item" onClick={() => setIsProfileMenuOpen(false)} style={{ textDecoration: 'none', color: 'inherit' }}>
-                    <span className="material-icons-round">edit</span> Gérer les profils
+                    <span className="material-icons-round">person</span> Mon profil
                   </Link>
-                  <div className="dropdown-item" onClick={() => { setIsProfileMenuOpen(false); selectProfile(null); }}>
+                  <button type="button" className="dropdown-item" onClick={() => { setIsProfileMenuOpen(false); selectProfile(null); }}>
                     <span className="material-icons-round">people</span> Changer de profil
-                  </div>
+                  </button>
                   {isAdmin && (
                     <Link href="/admin" className="dropdown-item" onClick={() => setIsProfileMenuOpen(false)} style={{ textDecoration: 'none', color: 'inherit' }}>
                       <span className="material-icons-round">admin_panel_settings</span> Espace Admin
                     </Link>
                   )}
                   <div className="dropdown-divider"></div>
-                  <div className="dropdown-item" onClick={() => { setIsProfileMenuOpen(false); logout(); }}>
+                  <button type="button" className="dropdown-item" onClick={() => { setIsProfileMenuOpen(false); logout(); }}>
                     Se déconnecter de Djeli'S
-                  </div>
+                  </button>
                 </div>
               )}
             </div>
@@ -101,7 +99,7 @@ export default function Navbar({ onOpenLogin, onOpenMobileMenu, isScrolled }) {
 
         {!isAuthenticated && (
           <Link href="/login" className="btn-signin" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-            S'identifier
+            Se connecter
           </Link>
         )}
       </div>

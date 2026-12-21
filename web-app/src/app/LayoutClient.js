@@ -17,6 +17,7 @@ export default function LayoutClient({ children }) {
   const { isLoading } = useSession();
   const router = useRouter();
   const pathname = usePathname();
+  const accountPage = ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname);
 
   // Le contenu défile dans .app-content (pas la fenêtre) : le listener doit
   // être posé sur ce conteneur pour que le header devienne opaque au scroll.
@@ -29,21 +30,21 @@ export default function LayoutClient({ children }) {
     return () => el.removeEventListener("scroll", onScroll);
   }, [isLoading]);
 
-  if (isLoading && !["/", "/privacy", "/terms", "/delete-account", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname)) {
+  if (isLoading && !accountPage && !["/", "/privacy", "/terms", "/delete-account"].includes(pathname)) {
     return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chargement...</div>;
   }
 
   return (
     <div className="app-root">
       <div className="app-container">
-        <Navbar
+        {!accountPage && <Navbar
           isScrolled={isScrolled}
           onOpenLogin={() => {
             setPlansModalMode("login");
             setIsPlansOpen(true);
           }}
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
-        />
+        />}
 
         <MobileDrawer
           isOpen={isMobileMenuOpen}
@@ -55,11 +56,11 @@ export default function LayoutClient({ children }) {
           }}
         />
 
-        <main className="app-content" ref={contentRef}>
+        <main className={`app-content ${accountPage || pathname === "/" ? "public-content" : ""}`} ref={contentRef}>
           {children}
         </main>
 
-        <BottomNav />
+        {!accountPage && <BottomNav />}
         
         <PlansModal 
           isOpen={isPlansOpen} 

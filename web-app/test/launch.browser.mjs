@@ -1,0 +1,146 @@
+import { createServer } from "node:http";
+import assert from "node:assert/strict";
+import test from "node:test";
+import next from "next";
+import { chromium } from "playwright";
+
+const origin = "http://localhost:3461";
+const api = "http://localhost:3001";
+const clip = { id: "clip", type: "AUDIO", title: "Test Musique", youtubeId: "testVideo01", ageRating: "G" };
+const audio = { id: "audio", type: "AUDIO", title: "Test Audio", genre: { name: "Musique" }, requiresPlaybackToken: true };
+const adult = { ...clip, id: "adult", title: "Test Adulte", ageRating: "18+" };
+const catalog = [clip, audio, adult];
+
+function listen(server, port) {
+  return new Promise((resolve, reject) => {
+    server.once("error", reject).listen(port, "localhost", resolve);
+  });
+}
+
+test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async t => {
+  // Les requêtes serveur Next et celles du navigateur restent locales.
+  process.env.NEXT_PUBLIC_API_URL = api;
+  let access;
+  let favorite = false;
+  let refuseEdit = false;
+  let streams = 0;
+  let adminCalls = 0;
+  const mock = createServer(async (req, res) => {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader("Content-Type", "application/json");
+    if (req.method === "OPTIONS") return res.end();
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const body = JSON.parse(raw || "{}");
+    const { pathname, searchParams } = new URL(req.url, api);
+    const send = (payload, status = 200) => {
+      res.statusCode = status;
+      res.end(JSON.stringify(payload));
+    };
+
+    if (pathname.endsWith("/catalog/home")) return send({ djelison: { contents: catalog } });
+    if (pathname.endsWith("/auth/register")) {
+      const payload = { role: "USER", exp: Math.floor(Date.now() / 1000) + 600 };
+      access = "local." + Buffer.from(JSON.stringify(payload)).toString("base64url") + ".test";
+      return send({ access_token: access, refresh_token: "mock" });
+    }
+    if (!access || req.headers.authorization !== "Bearer " + access) return send({}, 401);
+    if (pathname.endsWith("/profiles")) return send([
+      { id: "primary", name: "Principal" }, { id: "child", name: "Junior", isChild: true },
+    ]);
+    if (pathname.includes("/admin/")) adminCalls++;
+    if (pathname.endsWith("/catalog/search")) {
+      return send({ data: catalog.filter(item => item.title.includes(searchParams.get("q"))).map(item => ({
+        id: item.id, title: item.title, youtube_id: item.youtubeId, type: "audio", age_rating: item.ageRating,
+      })) });
+    }
+    if (pathname.endsWith("/stream/token")) {
+      streams++;
+      return send({}, 403);
+    }
+    if (pathname.includes("/favorites")) {
+      const id = body.profile_id || searchParams.get("profile_id");
+      if (req.method === "GET") return send(favorite && id === "primary" ? [clip] : []);
+      if (id !== "primary" || refuseEdit) return send({ success: false });
+      favorite = req.method === "POST";
+      return send({ success: true });
+    }
+    return send([]);
+  });
+  await listen(mock, 3001);
+  t.after(() => mock.close());
+  const app = next({ dev: false, hostname: "localhost", port: 3461 });
+  await app.prepare();
+  const server = createServer(app.getRequestHandler());
+  await listen(server, 3461);
+  t.after(async () => { server.close(); await app.close(); });
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "www.youtube-nocookie.com") return route.fulfill({ body: "test" });
+    if (url.hostname !== "localhost" || url.searchParams.get("url")?.startsWith("https:")) return route.abort();
+    return route.continue();
+  });
+  const button = name => page.getByRole("button", { name, exact: true });
+  const nav = path => page.locator(`.mobile-bottom-nav a[href="/${path}"]`).click();
+  const checkClip = async () => {
+    await button("Lire Test Musique").click();
+    const frame = page.locator("iframe");
+    await frame.waitFor();
+    assert.match(await frame.getAttribute("src"), /youtube-nocookie\.com\/embed\/testVideo01\?/);
+    await button("Fermer le lecteur").click();
+    assert.equal(streams, 0);
+  };
+
+  await page.goto(origin);
+  await page.getByRole("link", { name: "Créer un compte gratuit" }).click();
+  await page.locator("input[type=email]").fill("test@example.org");
+  await page.locator("input[type=password]").fill("ExamplePassword123");
+  await page.locator("button[type=submit]").click();
+  await button("Principal").click();
+  await nav("djelison");
+  await checkClip();
+  await button("Ajouter aux favoris · Test Musique").click();
+  await button("Retirer des favoris · Test Musique").waitFor();
+  await nav("mylist");
+  await checkClip();
+  refuseEdit = true;
+  await button("Retirer des favoris · Test Musique").click();
+  await page.getByRole("alert").filter({ hasText: "Impossible de modifier" }).waitFor();
+  assert.equal(favorite, true);
+  refuseEdit = false;
+  await button("Retirer des favoris · Test Musique").click();
+  await page.getByText("Pour ajouter", { exact: false }).waitFor();
+  assert.equal(favorite, false);
+
+  await nav("search");
+  await page.getByRole("searchbox").fill("Musique");
+  await checkClip();
+  await page.getByRole("searchbox").fill("Audio");
+  await button("Lire Test Audio").click();
+  await page.getByRole("alert").filter({ hasText: "Lecture indisponible" }).waitFor();
+  assert.equal(streams, 1);
+  assert.equal(await page.locator("audio").count(), 0);
+
+  await nav("browse");
+  await button("Menu du profil").click();
+  await page.getByText("Changer de profil", { exact: false }).click();
+  await button("Junior Jeunesse").or(button("Jeunesse Junior")).first().click();
+  await nav("djelison");
+  await button("Lire Test Musique").waitFor();
+  assert.equal(await button("Lire Test Adulte").count(), 0);
+  await nav("search");
+  await page.getByRole("searchbox").fill("Adulte");
+  await page.getByText("Aucun résultat", { exact: false }).waitFor();
+  await page.goto(origin + "/admin");
+  await page.waitForURL(origin + "/browse");
+  assert.equal(adminCalls, 0);
+  assert.deepEqual(errors, []);
+});

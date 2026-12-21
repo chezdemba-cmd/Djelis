@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
 import { deleteMyAccount } from "@/modules/account/data";
 
-export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, openAuthModal, onOpenAdmin, currentProfile }) {
+export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, onChangeProfile, openAuthModal, onOpenAdmin, currentProfile }) {
   const [deleting, setDeleting] = useState(false);
 
   const handleDeleteAccount = async () => {
@@ -42,10 +42,10 @@ export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, open
               <div className="profile-avatar-large" style={{ backgroundColor: currentProfile?.color || '#ffb300', display: 'flex', justifyContent: 'center', alignItems: 'center', borderRadius: '50%' }}>
                 <span style={{ fontSize: '48px', lineHeight: '1' }}>{currentProfile?.avatar || '😎'}</span>
               </div>
-              <h2 className="profile-name" id="user-display-name">{currentProfile?.name || 'Sidiki Keita'}</h2>
+              <h2 className="profile-name" id="user-display-name">{currentProfile?.name || 'Mon profil'}</h2>
               <p className="profile-email" id="user-display-email">{currentProfile?.role === 'Kids' ? 'Profil Enfant' : 'Profil Principal'}</p>
               <span className="profile-status-badge" id="user-display-status">
-                {LAUNCH_MODE ? "Accès gratuit — DjeliSon" : "Membre Premium VIP"}
+                {LAUNCH_MODE ? "Accès gratuit — DjeliSon" : "Mon compte Djeli’S"}
               </span>
             </div>
 
@@ -63,9 +63,10 @@ export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, open
             )}
 
             <div className="profile-actions-list">
-              <div className="profile-action-item tv-focusable">
-                <span className="material-icons-round">settings</span> Paramètres de l&apos;application
-              </div>
+              <button type="button" className="profile-action-item tv-focusable" onClick={onChangeProfile}>
+                <span className="material-icons-round" aria-hidden="true">people</span>
+                <span>Changer ou gérer les profils</span>
+              </button>
 
               {/* Lien vers l'Espace Admin — réservé aux comptes ADMIN/SUPERADMIN */}
               {isAdmin && (
@@ -74,9 +75,10 @@ export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, open
                 </div>
               )}
 
-              <div className="profile-action-item tv-focusable">
-                <span className="material-icons-round">help_outline</span> Centre d&apos;aide
-              </div>
+              <a className="profile-action-item tv-focusable" href="mailto:support@djelis.com">
+                <span className="material-icons-round" aria-hidden="true">help_outline</span>
+                <span>Contacter l’assistance</span>
+              </a>
               {!LAUNCH_MODE && (
                 <div className="profile-action-item profile-plans-btn tv-focusable" onClick={openAuthModal}>
                   <span className="material-icons-round">account_balance_wallet</span>
@@ -98,17 +100,17 @@ export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, open
                 <span className="material-icons-round arrow">chevron_right</span>
               </a>
 
-              <div className="profile-action-item tv-focusable" style={{ color: "#ff8a80", opacity: deleting ? 0.6 : 1, pointerEvents: deleting ? "none" : "auto" }} onClick={handleDeleteAccount}>
+              <button type="button" disabled={deleting} className="profile-action-item tv-focusable" style={{ color: "#ff8a80" }} onClick={handleDeleteAccount}>
                 <span className="material-icons-round">delete_forever</span>
                 <span>{deleting ? "Suppression en cours…" : "Supprimer mon compte"}</span>
                 <span className="material-icons-round arrow">chevron_right</span>
-              </div>
+              </button>
 
-              <div className="profile-action-item tv-focusable" style={{ color: "var(--accent-crimson)" }} onClick={onLogout}>
+              <button type="button" className="profile-action-item tv-focusable" onClick={onLogout}>
                 <span className="material-icons-round">logout</span>
                 <span>Se déconnecter</span>
                 <span className="material-icons-round arrow">chevron_right</span>
-              </div>
+              </button>
             </div>
           </div>
         )}

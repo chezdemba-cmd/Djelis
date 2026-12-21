@@ -3,7 +3,7 @@ import { useMediaProgress } from "@/modules/catalog/hooks/useMediaProgress";
 
 export default function MiniPlayer({ audioItem, onClose, currentProfile, onPlaybackError }) {
   const audioRef = useRef(null);
-  useMediaProgress(audioRef, audioItem?.id, null, currentProfile?.id || null);
+  useMediaProgress(audioRef, audioItem?.id, audioItem?.episodeId || null, currentProfile?.id || null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(0);
 
@@ -41,32 +41,40 @@ export default function MiniPlayer({ audioItem, onClose, currentProfile, onPlayb
   // Intègre le lecteur aux contrôles média du système (écran verrouillé,
   // notification Android, Control Center) via la Media Session API.
   useEffect(() => {
-    if (!audioItem || typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    if (!audioItem || typeof MediaMetadata === "undefined" || !navigator.mediaSession) return;
 
     navigator.mediaSession.metadata = new MediaMetadata({
       title: audioItem.title,
       artist: audioItem.artist || "DjeliSon",
       album: "Djeli'S",
-      artwork: audioItem.image ? [{ src: audioItem.image, sizes: "512x512", type: "image/png" }] : [],
+      artwork: audioItem.image ? [{ src: audioItem.image }] : [],
     });
 
-    navigator.mediaSession.setActionHandler("play", () => audioRef.current?.play());
-    navigator.mediaSession.setActionHandler("pause", () => audioRef.current?.pause());
-    navigator.mediaSession.setActionHandler("seekbackward", () => {
-      if (audioRef.current) audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
-    });
-    navigator.mediaSession.setActionHandler("seekforward", () => {
-      if (audioRef.current) {
-        const duration = audioRef.current.duration || Infinity;
-        audioRef.current.currentTime = Math.min(duration, audioRef.current.currentTime + 10);
+    const actions = {
+      play: () => audioRef.current?.play().catch(() => setIsPlaying(false)),
+      pause: () => audioRef.current?.pause(),
+      seekbackward: () => {
+        if (audioRef.current) audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 10);
+      },
+      seekforward: () => {
+        const audio = audioRef.current;
+        if (audio) audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + 10);
+      },
+    };
+    const installed = [];
+    for (const [action, handler] of Object.entries(actions)) {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+        installed.push(action);
+      } catch {
+        // Certains navigateurs ne prennent en charge que lecture et pause.
       }
-    });
+    }
 
     return () => {
-      navigator.mediaSession.setActionHandler("play", null);
-      navigator.mediaSession.setActionHandler("pause", null);
-      navigator.mediaSession.setActionHandler("seekbackward", null);
-      navigator.mediaSession.setActionHandler("seekforward", null);
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = "none";
+      for (const action of installed) navigator.mediaSession.setActionHandler(action, null);
     };
   }, [audioItem]);
 
@@ -80,18 +88,6 @@ export default function MiniPlayer({ audioItem, onClose, currentProfile, onPlayb
     if (audioRef.current && audioRef.current.duration > 0) {
       const prog = (audioRef.current.currentTime / audioRef.current.duration) * 100;
       setProgress(prog);
-      
-      // Enregistrer l'avancement dans le localStorage pour le widget "Continuer la lecture"
-      if (audioItem) {
-        localStorage.setItem('djelis_last_watched', JSON.stringify({
-          id: audioItem.id,
-          title: audioItem.title,
-          image: audioItem.image || '/assets/anansi.png',
-          type: 'Audio',
-          progress: prog,
-          audioUrl: audioItem.requiresPlaybackToken ? undefined : audioItem.audioUrl
-        }));
-      }
     }
   };
 
@@ -114,10 +110,10 @@ export default function MiniPlayer({ audioItem, onClose, currentProfile, onPlayb
 
         {/* Controls */}
         <div className="peppy-controls">
-          <button className="peppy-btn play-btn" onClick={togglePlay}>
+          <button className="peppy-btn play-btn" aria-label={isPlaying ? "Pause" : "Lire"} onClick={togglePlay}>
             <span className="material-icons-round">{isPlaying ? 'pause' : 'play_arrow'}</span>
           </button>
-          <button className="peppy-btn close-btn" onClick={onClose}>
+          <button className="peppy-btn close-btn" aria-label="Fermer le lecteur" onClick={onClose}>
             <span className="material-icons-round">close</span>
           </button>
         </div>
@@ -133,6 +129,10 @@ export default function MiniPlayer({ audioItem, onClose, currentProfile, onPlayb
         ref={audioRef}
         src={audioItem.audioUrl}
         preload="auto"
+        onLoadedMetadata={({ currentTarget: audio }) => {
+          const start = Number(audioItem.startAt);
+          if (start > 0 && start < audio.duration - 5) audio.currentTime = start;
+        }}
         onTimeUpdate={handleTimeUpdate}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}

@@ -26,43 +26,33 @@ export default function ProfileSelector({ onSelectProfile }) {
     }));
   };
 
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
+    let active = true;
     async function loadProfiles() {
-      const token = await getAccessToken();
-      if (!token) {
-        setLoading(false);
-        setProfiles([]);
-        return;
-      }
       try {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-      const res = await fetch(`${baseUrl}/api/v1/profiles`, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
+        const token = await getAccessToken();
+        if (!token) throw new Error();
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+        const res = await fetch(`${baseUrl}/api/v1/profiles`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(12000),
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data) && data.length > 0) {
-            setProfiles(mapProfiles(data));
-          } else {
-            setProfiles([
-              { id: 'default', name: 'Utilisateur', role: 'Premium', avatar: '😎', color: '#FFB300', isKids: false }
-            ]);
-          }
-        } else {
-          throw new Error("HTTP error " + res.status);
-        }
-      } catch (err) {
-        console.error("Error loading profiles from NestJS:", err);
-        setProfiles([]);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!Array.isArray(data)) throw new Error();
+        if (active) setProfiles(mapProfiles(data));
+      } catch {
+        if (active) setLoadError(true);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
-
     loadProfiles();
-  }, []);
+    return () => { active = false; };
+  }, [attempt]);
 
   const [isManageMode, setIsManageMode] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -163,9 +153,18 @@ export default function ProfileSelector({ onSelectProfile }) {
   return (
     <div className="profile-selector-container">
       <h1 className="profile-selector-title">{isManageMode ? "Gestion des profils :" : "Qui est-ce ?"}</h1>
+      {loading && <p role="status">Chargement des profils…</p>}
+      {loadError && <p role="alert">Profils indisponibles.{" "}
+        <button type="button" className="manage-btn" onClick={() => {
+          setLoadError(false);
+          setLoading(true);
+          setAttempt(n => n + 1);
+        }}>Réessayer</button>
+      </p>}
+      {!loading && !loadError && !profiles.length && <p>Ajoutez votre premier profil pour commencer.</p>}
       <div className="profile-grid">
         {profiles.map((profile) => (
-          <div
+          <button type="button"
             key={profile.id}
             className="profile-card tv-focusable"
             onClick={() => isManageMode
@@ -191,19 +190,16 @@ export default function ProfileSelector({ onSelectProfile }) {
               )}
             </div>
             <h3 className="profile-name">{profile.name}</h3>
-            {!profile.isKids && (
-               <span className="material-icons-round profile-lock">lock_outline</span>
-            )}
-          </div>
+          </button>
         ))}
 
-        {!loading && readAccessToken() && (
-          <div className="profile-card profile-add-card tv-focusable" onClick={() => setShowAddModal(true)}>
+        {!loading && !loadError && readAccessToken() && (
+          <button type="button" className="profile-card profile-add-card tv-focusable" onClick={() => setShowAddModal(true)}>
             <div className="profile-avatar-wrapper add-wrapper">
               <span className="material-icons-round add-icon">add</span>
             </div>
             <h3 className="profile-name">Ajouter un profil</h3>
-          </div>
+          </button>
         )}
       </div>
 
@@ -306,7 +302,8 @@ export default function ProfileSelector({ onSelectProfile }) {
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          min-height: 100vh;
+          min-height: 72dvh;
+          padding: 18px 0;
           background: #141414;
           color: white;
           animation: fadeIn 0.5s ease-out;
@@ -327,6 +324,9 @@ export default function ProfileSelector({ onSelectProfile }) {
         }
 
         .profile-card {
+          background: none;
+          color: inherit;
+          border: 0;
           display: flex;
           flex-direction: column;
           align-items: center;

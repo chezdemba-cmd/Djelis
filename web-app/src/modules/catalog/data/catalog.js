@@ -67,6 +67,18 @@ export function isKidsFriendly(age) {
   return !blocked.includes(a) && !/1[2368]/.test(a);
 }
 
+export function visibleToProfile(item, profile) {
+  const type = item.type?.toUpperCase();
+  if (LAUNCH_MODE && type !== "AUDIO") return false;
+  return !profile?.isKids || isKidsFriendly(item.age || item.ageRating || item.age_rating);
+}
+
+function coverFor(item) {
+  const clip = item.youtubeId || item.youtube_id;
+  if (/^[A-Za-z0-9_-]{11}$/.test(clip)) return `https://i.ytimg.com/vi/${clip}/hqdefault.jpg`;
+  return item.thumbnailUrl || item.poster_url || "/icons/djelis-512.png";
+}
+
 /**
  * Récupère une URL de lecture signée à courte durée pour un contenu.
  * Le backend vérifie l'abonnement / la location avant de la délivrer.
@@ -115,9 +127,12 @@ export async function getPlaybackUrl(contentId, episodeId = null) {
   }
 }
 
-export async function getFavorites(profileId) {
+export async function getFavorites(profileId, { reportError = false } = {}) {
   const headers = await authHeaders();
-  if (!headers) return [];
+  if (!headers || !profileId) {
+    if (reportError) throw new Error("Profil indisponible");
+    return [];
+  }
   try {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
     const qs = profileId ? `?profile_id=${encodeURIComponent(profileId)}` : '';
@@ -128,17 +143,20 @@ export async function getFavorites(profileId) {
         id: item.id,
         contentId: item.id,
         title: item.title,
-        type: item.type === 'VIDEO' ? 'Film' : item.type,
+        type: item.type,
+        age: item.ageRating || 'G',
+        requiresPlaybackToken: Boolean(item.requiresPlaybackToken),
         synopsis: item.synopsis || "",
-        image: item.thumbnailUrl || '/assets/baobab.png',
+        image: coverFor(item),
         videoUrl: null,
         youtubeId: item.youtubeId || item.youtube_id || null,
         hasMedia: item.hasMedia !== false,
       }));
     }
   } catch (err) {
-    console.error("Error fetching favorites from NestJS API.", err.message);
+    if (reportError) throw err;
   }
+  if (reportError) throw new Error("Favoris indisponibles");
   return [];
 }
 
@@ -152,7 +170,7 @@ export async function addFavorite(contentId, profileId) {
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify(profileId ? { profile_id: profileId } : {}),
     });
-    return res.ok;
+    return res.ok && (await res.json()).success === true;
   } catch (err) {
     console.error("Error adding favorite.", err.message);
     return false;
@@ -166,7 +184,7 @@ export async function removeFavorite(contentId, profileId) {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
     const qs = profileId ? `?profile_id=${encodeURIComponent(profileId)}` : '';
     const res = await fetch(`${baseUrl}/api/v1/favorites/${contentId}${qs}`, { method: 'DELETE', headers });
-    return res.ok;
+    return res.ok && (await res.json()).success === true;
   } catch (err) {
     console.error("Error removing favorite.", err.message);
     return false;
@@ -181,7 +199,14 @@ export async function searchCatalog(query, { page = 1, limit = 20 } = {}) {
     const res = await fetch(`${baseUrl}/api/v1/catalog/search?${params}`, { headers });
     if (res.ok) {
       const { data } = await res.json();
-      return data || [];
+      return (data || []).map(item => ({
+        ...item,
+        contentId: item.id,
+        age: item.age_rating || item.ageRating || "G",
+        image: coverFor(item),
+        youtubeId: item.youtube_id || item.youtubeId || null,
+        requiresPlaybackToken: true,
+      }));
     }
   } catch (err) {
     console.error("Error searching catalog from NestJS API.", err.message);
@@ -195,12 +220,15 @@ export async function getAudioCatalog() {
     id: item.id,
     contentId: item.id,
     title: item.title,
-    artist: item.creator?.displayName || "Artiste Djeli'S",
+    artist: item.creator?.displayName || "",
+    type: "AUDIO",
+    age: item.ageRating || "G",
+    coverKey: item.thumbnailUrl || item.youtubeId || item.youtube_id,
     category: (item.genre?.slug === 'musique' || item.genre?.name?.toLowerCase().includes('musique')) ? 'music' : 'podcasts',
     genre: item.genre?.name || "Musique",
     tag: item.category?.name || "Audio",
     year: item.publishedAt ? new Date(item.publishedAt).getFullYear().toString() : "2026",
-    image: item.thumbnailUrl || '/assets/anansi.png',
+    image: coverFor(item),
     requiresPlaybackToken: Boolean(item.requiresPlaybackToken),
     audioUrl: item.requiresPlaybackToken ? null : item.audioUrl || null,
     youtubeId: item.youtubeId || item.youtube_id || null,

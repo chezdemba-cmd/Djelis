@@ -15,8 +15,8 @@ export default function MobileDrawer({ isOpen, onClose, onOpenLogin }) {
     <div className="mobile-drawer-overlay" onClick={onClose}>
       <div className="mobile-drawer" onClick={e => e.stopPropagation()}>
         <div className="drawer-header">
-          <img src="/assets/logo.png" alt="Djeli'S Logo" className="drawer-logo" />
-          <button className="icon-btn" onClick={onClose}>
+          <img src="/icons/djelis-180.png" alt="Djeli’S" className="drawer-logo" />
+          <button className="icon-btn" onClick={onClose} aria-label="Fermer le menu">
             <span className="material-icons-round">close</span>
           </button>
         </div>

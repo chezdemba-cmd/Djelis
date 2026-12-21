@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 export default function ProfilePage() {
-  const { isAuthenticated, currentProfile, isAdmin, logout } = useSession();
+  const { isAuthenticated, currentProfile, isAdmin, logout, selectProfile } = useSession();
   const router = useRouter();
 
   useEffect(() => {
@@ -24,6 +24,7 @@ export default function ProfilePage() {
         isAdmin={isAdmin}
         currentProfile={currentProfile}
         onLogout={logout}
+        onChangeProfile={() => selectProfile(null)}
         openAuthModal={() => {}}
         onOpenAdmin={() => router.push('/admin')}
       />

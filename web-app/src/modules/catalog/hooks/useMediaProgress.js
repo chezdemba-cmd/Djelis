@@ -62,7 +62,7 @@ export function useMediaProgress(mediaRef, contentId, episodeId = null, profileI
     return () => {
       if (mediaElement) {
         // Dernière synchronisation avant démontage du composant
-        syncProgress(mediaElement.currentTime);
+        if (mediaElement.currentTime > 0) syncProgress(mediaElement.currentTime);
         mediaElement.removeEventListener('timeupdate', handleTimeUpdate);
       }
       window.removeEventListener('beforeunload', handleBeforeUnload);

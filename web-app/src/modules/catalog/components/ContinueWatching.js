@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { authFetch } from '@/shared/auth/authClient';
+import { visibleToProfile } from '../data/catalog';
 
 export default function ContinueWatching({ currentProfile, type, onResume }) {
   const [history, setHistory] = useState([]);
@@ -16,6 +17,8 @@ export default function ContinueWatching({ currentProfile, type, onResume }) {
       title: content.title,
       image: content.thumbnailUrl || '/assets/baobab.png',
       type: content.type,
+      age: content.ageRating,
+      youtubeId: content.youtubeId || content.youtube_id || null,
       startAt: item.progressSeconds || 0,
     });
   };
@@ -31,7 +34,7 @@ export default function ContinueWatching({ currentProfile, type, onResume }) {
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
-             setHistory(data);
+             setHistory(data.filter(row => row.content && visibleToProfile(row.content, currentProfile)));
           }
         }
       } catch (err) {
@@ -66,6 +69,12 @@ export default function ContinueWatching({ currentProfile, type, onResume }) {
               className="cw-card tv-focusable"
               onClick={() => handleResume(item)}
               role="button"
+              onKeyDown={event => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  handleResume(item);
+                }
+              }}
               tabIndex={0}
             >
               <div className="cw-img-container">
@@ -80,7 +89,7 @@ export default function ContinueWatching({ currentProfile, type, onResume }) {
               <div className="cw-info">
                 <h3 className="cw-title">{content.title}</h3>
                 {episode && <p className="cw-episode">S{episode.seasonNumber} E{episode.episodeNumber} - {episode.title}</p>}
-                <p className="cw-time-left">Reste {Math.floor(item.progressSeconds / 60)} min</p>
+                <p className="cw-time-left">Reprendre à {Math.floor(item.progressSeconds / 60)} min {item.progressSeconds % 60} s</p>
               </div>
             </div>
           );

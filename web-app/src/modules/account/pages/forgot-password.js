@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
       <div className="login-card">
         <div className="login-header">
           <Link href="/" className="login-logo-link">
-            <img src="/assets/logo.png" alt="Accueil Djeli’S" className="login-logo-img" />
+            <img src="/icons/djelis-180.png" alt="Accueil Djeli’S" className="login-logo-img" />
           </Link>
           <h1 className="login-title">Mot de passe oublié ?</h1>
           <p className="login-subtitle" role="status">

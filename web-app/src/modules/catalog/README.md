@@ -2,6 +2,12 @@
 
 Périmètre : sélection audio/vidéo, catalogue, recherche, favoris, détails, audio/vidéo, historique et initiation de location.
 
+`LibraryPage` protège les pages de recherche, de favoris et de DjeliSon. Le changement de profil réinitialise leur lecteur. `visibleToProfile` écarte les vidéos pendant le lancement et applique le filtre jeunesse à la recherche, aux favoris, au catalogue et à l’historique. Ces contrôles d’affichage complètent les autorisations du serveur.
+
+`getAudioCatalog` expose le classement, le type et une clé de pochette pour la sélection publique. Les clips utilisent la vignette du même identifiant YouTube. La recherche normalise aussi les champs `youtube_id`, `poster_url` et `age_rating`. Le lecteur attend le lien signé du titre demandé. Une réponse tardive ne remplace jamais une sélection plus récente.
+
+La bibliothèque demande `getFavorites(profileId, { reportError: true })` et distingue les échecs des listes vides. Les boutons d’ajout et de retrait attendent la confirmation `success` du serveur puis relisent les favoris. La page conserve son accès par `/mylist`.
+
 Quand le catalogue ou l’historique renvoie `requiresPlaybackToken`, le lecteur DjeliSon appelle `getPlaybackUrl(contentId, episodeId)`. Une erreur de droits ou de lecture interrompt ce titre et affiche un message. La politique de sécurité des médias web autorise l’origine du site et `https://api.djelis.com`.
 
 Entrée UI : index.js (pages). Entrée données : data.js (fonctions explicitement exportées). components, hooks et data/catalog.js sont internes.

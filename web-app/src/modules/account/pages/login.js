@@ -79,10 +79,10 @@ export default function LoginPage() {
       <div className="login-card">
         <div className="login-header">
           <Link href="/" className="login-logo-link" title="Retour à l'accueil Djeli'S">
-            <img src="/assets/logo.png" alt="Djeli'S" className="login-logo-img" />
+            <img src="/icons/djelis-180.png" alt="Djeli'S" className="login-logo-img" />
           </Link>
           <h1 className="login-title">Connexion</h1>
-          <p className="login-subtitle">Connectez-vous pour accéder à vos films, séries et musiques</p>
+          <p className="login-subtitle">Retrouvez vos titres et vos favoris.</p>
         </div>
 
         {/* Toggle Email / Téléphone */}
@@ -92,10 +92,11 @@ export default function LoginPage() {
             className={`login-method-btn ${authMethod === "email" ? "active" : ""}`}
             onClick={() => {
               setAuthMethod("email");
+              if (authMethod !== "email") setIdentifier("");
               setErrorMsg("");
             }}
           >
-            <span className="material-icons-round" style={{ fontSize: 18 }}>email</span>
+            <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 18 }}>email</span>
             Email
           </button>
           <button
@@ -103,10 +104,11 @@ export default function LoginPage() {
             className={`login-method-btn ${authMethod === "phone" ? "active" : ""}`}
             onClick={() => {
               setAuthMethod("phone");
+              if (authMethod !== "phone") setIdentifier("");
               setErrorMsg("");
             }}
           >
-            <span className="material-icons-round" style={{ fontSize: 18 }}>phone</span>
+            <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 18 }}>phone</span>
             Téléphone
           </button>
         </div>
@@ -114,7 +116,7 @@ export default function LoginPage() {
         {/* Bannière d'erreur */}
         {errorMsg && (
           <div className="login-error-banner" role="alert">
-            <span className="material-icons-round">error_outline</span>
+            <span aria-hidden="true" className="material-icons-round">error_outline</span>
             <span>{errorMsg}</span>
           </div>
         )}
@@ -125,7 +127,7 @@ export default function LoginPage() {
             <div className="login-form-group">
               <label className="login-label" htmlFor="login-email">Adresse Email</label>
               <div className="login-input-wrapper">
-                <span className="material-icons-round login-input-icon">alternate_email</span>
+                <span aria-hidden="true" className="material-icons-round login-input-icon">alternate_email</span>
                 <input
                   id="login-email"
                   type="email"
@@ -143,7 +145,7 @@ export default function LoginPage() {
             <div className="login-form-group">
               <label className="login-label" htmlFor="login-phone">Numéro de Téléphone</label>
               <div className="login-input-wrapper">
-                <span className="material-icons-round login-input-icon">call</span>
+                <span aria-hidden="true" className="material-icons-round login-input-icon">call</span>
                 <input
                   id="login-phone"
                   type="tel"
@@ -162,7 +164,7 @@ export default function LoginPage() {
           <div className="login-form-group">
             <label className="login-label" htmlFor="login-password">Mot de passe</label>
             <div className="login-input-wrapper">
-              <span className="material-icons-round login-input-icon">lock</span>
+              <span aria-hidden="true" className="material-icons-round login-input-icon">lock</span>
               <input
                 id="login-password"
                 type={showPassword ? "text" : "password"}
@@ -179,9 +181,9 @@ export default function LoginPage() {
                 className="login-password-toggle"
                 onClick={() => setShowPassword(!showPassword)}
                 title={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                tabIndex={-1}
+                aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
               >
-                <span className="material-icons-round" style={{ fontSize: 20 }}>
+                <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>
                   {showPassword ? "visibility_off" : "visibility"}
                 </span>
               </button>
@@ -209,7 +211,7 @@ export default function LoginPage() {
             ) : (
               <>
                 <span>Se connecter</span>
-                <span className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
+                <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
               </>
             )}
           </button>
@@ -223,8 +225,8 @@ export default function LoginPage() {
             </Link>
           </div>
           <Link href="/" className="login-back-home">
-            <span className="material-icons-round" style={{ fontSize: 16 }}>arrow_back</span>
-            Retourner au catalogue
+            <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 16 }}>arrow_back</span>
+            Retour à l’accueil
           </Link>
         </div>
       </div>

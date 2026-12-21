@@ -9,31 +9,30 @@ export default function BottomNav() {
   const pathname = usePathname();
   const { isAuthenticated, currentProfile } = useSession();
 
-  // Masquer sur le lecteur vidéo en plein écran ou si on est sur la page de connexion
-  if (pathname === "/login") return null;
-
-  const homeHref = isAuthenticated && currentProfile ? "/browse" : "/";
-  const profileHref = isAuthenticated ? "/profile" : "/login";
+  if (!isAuthenticated || !currentProfile) return null;
 
   const navItems = [
     {
       label: "Accueil",
-      href: homeHref,
+      href: "/browse",
       icon: "home",
       isActive: pathname === "/" || pathname === "/browse",
     },
-    {
+    LAUNCH_MODE ? {
+      label: "Ma liste",
+      href: "/mylist",
+      icon: "favorite",
+      isActive: pathname === "/mylist",
+    } : {
       label: "DjaaSoo",
       href: "/djaasoo",
-      icon: LAUNCH_MODE ? "lock" : "movie",
-      badge: LAUNCH_MODE ? "SOON" : "VOD",
+      icon: "movie",
       isActive: pathname.startsWith("/djaasoo"),
     },
     {
       label: "DjeliSon",
       href: "/djelison",
       icon: "headphones",
-      badge: "AUDIO",
       isActive: pathname.startsWith("/djelison"),
     },
     {
@@ -43,10 +42,10 @@ export default function BottomNav() {
       isActive: pathname === "/search",
     },
     {
-      label: isAuthenticated ? "Profil" : "Connexion",
-      href: profileHref,
-      icon: isAuthenticated ? "person" : "login",
-      isActive: pathname === "/profile" || pathname === "/mylist",
+      label: "Profil",
+      href: "/profile",
+      icon: "person",
+      isActive: pathname === "/profile",
     },
   ];
 
@@ -59,18 +58,14 @@ export default function BottomNav() {
             <Link
               key={item.label}
               href={item.href}
+              aria-current={active ? "page" : undefined}
               className={`bottom-nav-tab ${active ? "active" : ""}`}
               style={{ textDecoration: "none" }}
             >
               <div className="bottom-nav-icon-container">
-                <span className="material-icons-round bottom-nav-icon">
+                <span aria-hidden="true" className="material-icons-round bottom-nav-icon">
                   {item.icon}
                 </span>
-                {item.badge && (
-                  <span className={`bottom-nav-mini-badge ${item.badge.toLowerCase()}`}>
-                    {item.badge}
-                  </span>
-                )}
               </div>
               <span className="bottom-nav-label">{item.label}</span>
               {active && <span className="bottom-nav-active-pill" />}
@@ -79,7 +74,7 @@ export default function BottomNav() {
         })}
       </div>
 
-      <style jsx>{`
+      <style jsx global>{`
         .mobile-bottom-nav {
           display: none;
           position: fixed;
@@ -142,33 +137,6 @@ export default function BottomNav() {
         .bottom-nav-tab.active .bottom-nav-icon {
           color: #ffb300;
           transform: translateY(-1px);
-        }
-
-        .bottom-nav-mini-badge {
-          position: absolute;
-          top: -3px;
-          right: -10px;
-          font-size: 8px;
-          font-weight: 800;
-          padding: 1px 3px;
-          border-radius: 4px;
-          letter-spacing: 0.3px;
-          line-height: 1;
-        }
-
-        .bottom-nav-mini-badge.vod {
-          background: #e50914;
-          color: #ffffff;
-        }
-
-        .bottom-nav-mini-badge.audio {
-          background: #ffb300;
-          color: #0d0d11;
-        }
-
-        .bottom-nav-mini-badge.soon {
-          background: #6b7280;
-          color: #ffffff;
         }
 
         .bottom-nav-label {

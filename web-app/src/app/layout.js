@@ -1,25 +1,32 @@
+import "@fontsource/outfit/400.css";
+import "@fontsource/outfit/500.css";
+import "@fontsource/outfit/600.css";
+import "@fontsource/outfit/700.css";
+import "@fontsource/outfit/800.css";
+import "material-icons/iconfont/round.css";
 import "@/app/globals.css";
 import { SessionProvider } from "@/shared/session/SessionContext";
 import LayoutClient from "@/app/LayoutClient";
 
 export const viewport = {
-  themeColor: "#e50914",
+  themeColor: "#101010",
   width: "device-width",
   initialScale: 1,
 };
 
 export const metadata = {
-  title: "Djeli'S - Streaming VOD & Audio",
-  description: "Plateforme de streaming d'Afrique de l'Ouest",
+  metadataBase: new URL("https://djelis.com"),
+  title: "Djeli’S • Musique et clips d’Afrique de l’Ouest",
+  description: "Écoutez les artistes d’Afrique de l’Ouest et retrouvez leurs clips sur DjeliSon.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black",
     title: "Djeli'S",
   },
   icons: {
-    icon: "/assets/logo.png",
-    apple: "/assets/logo.png",
+    icon: { url: "/icons/djelis-192.png", sizes: "192x192", type: "image/png" },
+    apple: { url: "/icons/djelis-180.png", sizes: "180x180", type: "image/png" },
   },
 };
 

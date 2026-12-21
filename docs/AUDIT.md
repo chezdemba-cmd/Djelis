@@ -4,6 +4,10 @@ Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le
 
 ## Vérifications du 22 décembre 2026
 
+Les polices locales corrigent les icônes illisibles sans Google Fonts. La navigation privée disparaît des pages publiques. Le manifeste déclare des icônes carrées indépendantes pour iOS et Android. La recherche et les favoris ouvrent le lecteur du bon titre. Les échecs de modification des favoris restent visibles.
+
+Dans Chromium, un serveur local de test permet de vérifier inscription, connexion, profils, récupération du compte, déconnexion entre onglets, accès administrateur, refus d’accès, filtres jeunesse, favoris et ouverture du lecteur. Les vidéos YouTube et les réponses de l’API sont simulées dans ce test. Les titres éditoriaux du catalogue peuvent différer des titres YouTube. Vérifier en particulier « Kisto Dem - tchetchekoule » et « Djeli » avant une campagne de promotion.
+
 L’analyse Flutter et les 22 tests passent sous Windows. Les nouveaux cas couvrent le renouvellement des jetons et la sélection du titre autorisé dans DjeliSon. Le projet iOS et les compilations mobiles sont décrits dans [le guide mobile](../mobile/README.md). La signature de distribution et les essais sur appareils physiques restent séparés de la compilation.
 
 ## Vérifications du 21 décembre 2026

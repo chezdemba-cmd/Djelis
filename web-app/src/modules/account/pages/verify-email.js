@@ -65,7 +65,7 @@ export default function VerifyEmailPage() {
       <div className="login-card">
         <div className="login-header">
           <Link href="/" className="login-logo-link" title="Accueil Djeli'S">
-            <img src="/assets/logo.png" alt="Djeli'S" className="login-logo-img" />
+            <img src="/icons/djelis-180.png" alt="Djeli'S" className="login-logo-img" />
           </Link>
           <h1 className="login-title">Vérification de l'e-mail</h1>
         </div>
@@ -83,12 +83,12 @@ export default function VerifyEmailPage() {
               role="status"
               style={{ background: "rgba(46,160,67,0.15)", color: "#2ea043" }}
             >
-              <span className="material-icons-round">check_circle</span>
+              <span aria-hidden="true" className="material-icons-round">check_circle</span>
               <span>{message}</span>
             </div>
             <Link href="/login" className="login-submit-btn tv-focusable" style={{ textDecoration: "none" }}>
               <span>Se connecter</span>
-              <span className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
+              <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>arrow_forward</span>
             </Link>
           </>
         )}
@@ -96,7 +96,7 @@ export default function VerifyEmailPage() {
         {(state === "error" || state === "notoken") && (
           <>
             <div className="login-error-banner" role="alert">
-              <span className="material-icons-round">error_outline</span>
+              <span aria-hidden="true" className="material-icons-round">error_outline</span>
               <span>
                 {state === "notoken"
                   ? "Lien incomplet : aucun jeton de vérification."
@@ -116,7 +116,7 @@ export default function VerifyEmailPage() {
                     Renvoyer le lien de vérification
                   </label>
                   <div className="login-input-wrapper">
-                    <span className="material-icons-round login-input-icon">alternate_email</span>
+                    <span aria-hidden="true" className="material-icons-round login-input-icon">alternate_email</span>
                     <input
                       id="resend-email"
                       type="email"
@@ -134,7 +134,7 @@ export default function VerifyEmailPage() {
                   disabled={!resendEmail}
                 >
                   <span>Renvoyer l'e-mail</span>
-                  <span className="material-icons-round" style={{ fontSize: 20 }}>send</span>
+                  <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 20 }}>send</span>
                 </button>
               </form>
             )}

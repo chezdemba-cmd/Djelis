@@ -1,97 +1,53 @@
 import { useState, useEffect } from "react";
-import { getCatalog, getAudioCatalog, searchCatalog } from "@/modules/catalog/data/catalog";
+import { getCatalog, getAudioCatalog, searchCatalog, visibleToProfile } from "../data/catalog";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
+import { useCatalog, CatalogNotice } from "./useCatalog";
+import { TrackGrid } from "./MediaLibrary";
+import styles from "./library.module.css";
 
-export default function SearchScreen() {
+export default function SearchScreen({ currentProfile, library }) {
   const [query, setQuery] = useState("");
-  const [allData, setAllData] = useState(null);
-  const [results, setResults] = useState([]);
-  const isSearching = query.trim().length > 0;
+  const [response, setResponse] = useState(null);
+  const { items, isLoading, failed, retry } = useCatalog(LAUNCH_MODE ? getAudioCatalog : getCatalog);
+  const term = query.trim();
 
   useEffect(() => {
-    const load = LAUNCH_MODE ? getAudioCatalog : getCatalog;
-    load().then(setAllData).catch(() => setAllData(null));
-  }, []);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length === 0) {
-      return;
-    }
-
+    if (!term) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const apiResults = await searchCatalog(trimmed);
-      if (cancelled) return;
-      if (apiResults) {
-        setResults(apiResults);
-      } else {
-        // Backend indisponible: repli sur un filtrage local du catalogue déjà chargé.
-        setResults(allData?.filter(item =>
-          item.title.toLowerCase().includes(trimmed.toLowerCase()) ||
-          item.synopsis?.toLowerCase().includes(trimmed.toLowerCase())
-        ) ?? null);
-      }
+      const results = await searchCatalog(term);
+      if (!cancelled) setResponse({ term, results });
     }, 300);
-
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, allData]);
+  }, [term]);
+
+  const offline = term && response?.term === term && response.results === null;
+  const results = !term ? items : offline
+    ? items.filter(item => [item.title, item.artist, item.synopsis].some(value =>
+        value?.toLowerCase().includes(term.toLowerCase())))
+    : response?.results || [];
+  const visible = results.filter(item => visibleToProfile(item, currentProfile));
 
   return (
-    <div id="page-search" className="app-page active" style={{ width: "100%", height: "100%" }}>
-      <div className="search-page-container">
-        <div className="search-bar-field">
-          <span className="material-icons-round">search</span>
-          <input 
-            type="text" 
-            placeholder={LAUNCH_MODE ? "Rechercher musiques, clips, podcasts, contes..." : "Rechercher des films, séries, musiques..."}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        
-        {!isSearching && (
-          <div className="search-genres-grid">
-            <h3>Parcourir les catégories</h3>
-            <div className="genres-list">
-              <div className="genre-bubble tv-focusable">Films</div>
-              <div className="genre-bubble tv-focusable">Séries</div>
-              <div className="genre-bubble tv-focusable">Podcasts</div>
-              <div className="genre-bubble tv-focusable">Documentaires</div>
-              <div className="genre-bubble tv-focusable">Théâtre</div>
-              <div className="genre-bubble tv-focusable">Humour</div>
-            </div>
-          </div>
-        )}
-        
-        {isSearching && (
-          <div className="search-page-results">
-            {results === null ? (
-              <p role="alert">Recherche indisponible. Réessayez plus tard.</p>
-            ) : results.length > 0 ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '16px' }}>
-                {results.map(item => (
-                  <div key={item.id} className="media-card tv-focusable">
-                    <div className="card-image" style={{ backgroundImage: `url(${item.image || item.poster_url})` }}>
-                      <div className="card-play-overlay">
-                        <span className="material-icons-round">play_circle_filled</span>
-                      </div>
-                    </div>
-                    <div className="card-title">{item.title}</div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div style={{ textAlign: "center", marginTop: "40px", color: "var(--text-secondary)" }}>
-                Aucun résultat pour &quot;{query}&quot;
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+    <section id="page-search" className={styles.section}>
+      <h1>Recherche</h1>
+      <label className="search-bar-field">
+        <span aria-hidden="true" className="material-icons-round">search</span>
+        <input type="search" aria-label="Rechercher un titre ou un artiste"
+          placeholder="Un titre, un artiste…" value={query} onChange={event => setQuery(event.target.value)} />
+      </label>
+      {!term && <h2>À découvrir</h2>}
+      {term && response?.term !== term ? <p role="status">Recherche en cours…</p>
+        : (!term || offline) && (failed || isLoading)
+          ? <CatalogNotice isLoading={isLoading} failed={failed} retry={retry} />
+          : <>
+            {offline && <p role="status">Recherche limitée aux titres déjà chargés.</p>}
+            {visible.length > 0 ? <TrackGrid items={visible} library={library} />
+              : <p role="status">{term ? `Aucun résultat pour « ${term} ».` : "Aucun titre disponible."}</p>}
+          </>}
+    </section>
   );
 }

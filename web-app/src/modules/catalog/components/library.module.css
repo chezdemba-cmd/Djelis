@@ -1,0 +1,83 @@
+.section {
+  padding: clamp(14px, 2.5vw, 42px) clamp(4px, 2vw, 30px) 28px;
+}
+.section h1, .section h2 {
+  margin-bottom: 20px;
+  font-size: clamp(22px, 2.5vw, 32px);
+  font-weight: 650;
+}
+.section a { color: #ffc044; }
+.section p, .notice { margin: 14px 0; color: #c9c9cc; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 24px 18px;
+}
+.card { position: relative; min-width: 0; }
+.play, .save {
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: white;
+}
+.play { width: 100%; text-align: left; }
+.play strong {
+  display: block;
+  line-height: 1.25;
+  font-size: 16px;
+  margin: 10px 0 3px;
+  overflow-wrap: anywhere;
+}
+.play > span:last-child { color: #b7b7bf; font-size: 14px; }
+.art {
+  display: block;
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #232323;
+}
+.art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .25s;
+}
+.play:hover img { transform: scale(1.05); }
+.save, .art span {
+  position: absolute;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #111c;
+}
+.save { right: 6px; top: 6px; width: 42px; height: 42px; }
+.save[aria-pressed=true], .save:hover { color: #ffc044; }
+.save:disabled { opacity: .65; }
+.art span { bottom: 10px; left: 10px; width: 36px; height: 36px; }
+.error {
+  position: fixed;
+  z-index: 9999;
+  width: min(94vw, 520px);
+  background: #342223;
+  border: 1px solid #995453;
+  color: white;
+  padding: 18px;
+  border-radius: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(86px + env(safe-area-inset-bottom));
+}
+.notice button, .error button {
+  background: none;
+  color: #ffc044;
+  border: 0;
+  padding: 8px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+  .art { aspect-ratio: 1.25; }
+  .play strong { font-size: 15px; }
+}

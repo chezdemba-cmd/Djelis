@@ -49,6 +49,7 @@ jobs:
       - name: Compiler pour simulateur
         run: flutter build ios --simulator --debug --dart-define=API_BASE_URL="$API_URL" --dart-define=LAUNCH_MODE_V1=true
       - name: Démarrer sur iPhone et iPad
+        timeout-minutes: 18
         run: |
           for model in iPhone iPad; do
             device=$(xcrun simctl list devices available -j | python3 -c '
@@ -60,9 +61,19 @@ jobs:
                       print(device["udid"])
                       sys.exit(0)
           sys.exit("Simulateur absent pour " + sys.argv[1])' "$model")
-            xcrun simctl bootstatus "$device" -b
+            echo "Démarrage du simulateur $model"
+            xcrun simctl boot "$device"
+            # Sur certains hôtes, bootstatus reste bloqué après le démarrage.
+            # La suite vérifie directement l’installation et l’application.
+            python3 -c '
+          import subprocess, sys
+          try:
+              subprocess.run(["xcrun", "simctl", "bootstatus", sys.argv[1]], check=True, timeout=150)
+          except subprocess.TimeoutExpired:
+              print("Délai de démarrage dépassé. Vérification par installation.")' "$device"
             xcrun simctl install "$device" build/ios/iphonesimulator/Runner.app
-            pid=$(xcrun simctl launch "$device" com.djelis.app | awk '{print $NF}')
+            xcrun simctl launch "$device" com.djelis.app > "$RUNNER_TEMP/$model.pid"
+            pid=$(awk '/com.djelis.app:/ {print $NF}' "$RUNNER_TEMP/$model.pid")
             [[ "$pid" =~ ^[1-9][0-9]*$ ]]
             sleep 15
             kill -0 "$pid"
@@ -70,6 +81,7 @@ jobs:
             xcrun simctl shutdown "$device"
           done
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: demarrage-ios
           path: |
@@ -103,6 +115,11 @@ jobs:
       - name: Vérifier l’écran de connexion sur Android 15
         timeout-minutes: 10
         run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
+          cli=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)
+          test -x "$cli"
+          export PATH="$(dirname "$cli"):$ANDROID_HOME/platform-tools:$JAVA_HOME/bin:$PATH"
+          command -v sdkmanager avdmanager
           sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
           echo no | avdmanager create avd --name DjelisCI --package "system-images;android-35;google_apis;x86_64"
           if [[ ! -w /dev/kvm ]]; then
@@ -135,6 +152,7 @@ jobs:
           path: mobile/Android.png
           retention-days: 7
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: DjeliS-test-android-arm64
           path: mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
