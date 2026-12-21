@@ -97,7 +97,10 @@ class AuthRepository {
 
   Future<void> logout() async {
     try {
-      await _api.post<void>('/auth/logout');
+      final token = await _storage.getRefreshToken();
+      if (token != null) {
+        await _api.post<void>('/auth/logout', data: {'refresh_token': token});
+      }
     } catch (_) {
       // Always clear local session even if server call fails.
     } finally {

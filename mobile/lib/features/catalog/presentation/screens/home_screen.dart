@@ -20,7 +20,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
+  int _selectedIndex = AppConfig.instance.launchModeV1 ? 1 : 0;
 
   final List<Widget> _screens = const [
     DjaasooScreen(),
@@ -61,8 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
           actions: [
             BlocBuilder<ProfileBloc, ProfileState>(
               builder: (context, state) {
-                final selected =
-                    state is ProfileReady ? state.selected : null;
+                final selected = state is ProfileReady ? state.selected : null;
                 if (selected == null) return const SizedBox.shrink();
                 return Padding(
                   padding: const EdgeInsets.only(right: 4),
@@ -104,8 +103,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             if (!AppConfig.instance.launchModeV1)
               IconButton(
-                icon: const Icon(Icons.download_for_offline,
-                    color: Colors.white),
+                icon:
+                    const Icon(Icons.download_for_offline, color: Colors.white),
                 onPressed: () => context.push('/downloads'),
               ),
             IconButton(

@@ -33,7 +33,10 @@ class DownloadService {
   DownloadService({Dio? dio}) : _dio = dio ?? Dio();
 
   Future<Directory> _downloadDir() async {
-    final dir = await getApplicationDocumentsDirectory();
+    // Les médias iOS sont téléchargeables à nouveau et exclus d’iCloud.
+    final dir = Platform.isIOS
+        ? await getApplicationCacheDirectory()
+        : await getApplicationDocumentsDirectory();
     final downloadDir = Directory('${dir.path}/djelis_downloads');
     if (!await downloadDir.exists()) {
       await downloadDir.create(recursive: true);
@@ -118,7 +121,8 @@ class DownloadService {
         final base = entity.uri.pathSegments.last
             .replaceFirst(RegExp(r'_meta\.json$'), '');
         final contentJson = await _readValidMeta(downloadDir, base);
-        if (contentJson != null) {
+        if (contentJson != null &&
+            await File('${downloadDir.path}/$base').exists()) {
           contents.add(DownloadItem.fromJson(contentJson));
         }
       }

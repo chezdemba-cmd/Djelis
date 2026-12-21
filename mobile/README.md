@@ -1,5 +1,7 @@
 # Application Flutter Djeli’S
 
+Le workflow GitHub Actions **Android et iOS** compile les deux applications. L’APK ARM64 de test utilise une clé temporaire et l’API publique de production. Une mise à jour avec une autre clé exige une réinstallation qui efface les données locales. Réserver cet APK à un appareil de test. Voir [la signature Play](docs/ANDROID_SIGNING.md) et [la préparation iOS et TestFlight](docs/IOS.md).
+
 Le fichier lib/main.dart assemble les dépôts et les BLoC. Le routeur lib/app/app_router.dart compose les neuf routes. Le réseau, le stockage sécurisé, le thème et la configuration restent dans core.
 
 | Entrée de fonctionnalité | Contrat |

@@ -1,0 +1,108 @@
+name: Android et iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: mobile
+    shell: bash
+
+env:
+  AUDIO_SESSION_MICROPHONE: '0'
+  API_URL: https://api.djelis.com/api/v1
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          architecture: arm64
+          cache: true
+      - name: Préparer les dépendances iOS
+        run: |
+          printf 'APP_ENV=production\n' > .env
+          flutter pub get
+          plutil -lint ios/Runner/Info.plist ios/Runner/Runner.entitlements
+          xcodebuild -version
+      - name: Compiler pour appareil sans signature Apple
+        run: |
+          flutter build ios --release --no-codesign --dart-define=API_BASE_URL="$API_URL" --dart-define=LAUNCH_MODE_V1=true
+          plist=build/ios/iphoneos/Runner.app/Info.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = com.djelis.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes:0' "$plist")" = audio
+      - name: Compiler pour simulateur
+        run: flutter build ios --simulator --debug --dart-define=API_BASE_URL="$API_URL" --dart-define=LAUNCH_MODE_V1=true
+      - name: Démarrer sur iPhone et iPad
+        run: |
+          for model in iPhone iPad; do
+            device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime in sorted(devices, reverse=True):
+              for device in devices[runtime]:
+                  if ".iOS-" in runtime and device["name"].startswith(sys.argv[1]):
+                      print(device["udid"])
+                      sys.exit(0)
+          sys.exit("Simulateur absent pour " + sys.argv[1])' "$model")
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl install "$device" build/ios/iphonesimulator/Runner.app
+            pid=$(xcrun simctl launch "$device" com.djelis.app | awk '{print $NF}')
+            [[ "$pid" =~ ^[1-9][0-9]*$ ]]
+            sleep 15
+            kill -0 "$pid"
+            xcrun simctl io "$device" screenshot "$model.png"
+            xcrun simctl shutdown "$device"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demarrage-ios
+          path: |
+            mobile/iPhone.png
+            mobile/iPad.png
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+      - name: Compiler un APK de test ARM64 avec la clé temporaire du runner
+        run: |
+          printf 'APP_ENV=production\n' > .env
+          flutter pub get
+          test ! -f android/key.properties
+          flutter build apk --release --target-platform android-arm64 --dart-define=API_BASE_URL="$API_URL" --dart-define=LAUNCH_MODE_V1=true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DjeliS-test-android-arm64
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7

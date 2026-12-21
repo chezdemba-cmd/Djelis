@@ -52,6 +52,10 @@ Le module catalogue conserve provisoirement favoris, historique, lecture et loca
 
 ## Backend et mobile
 
+Android et iOS utilisent le même routeur Flutter. Le client indique sa plateforme et mutualise les renouvellements simultanés de session. Le catalogue choisit le lecteur selon le média demandé et le profil actif. Les clips YouTube ne rejoignent jamais la file audio. Sur iOS, les jetons restent dans le trousseau lié à l’appareil et les fichiers multimédias dans le cache purgeable.
+
+Le workflow `mobile.yml` compile les clients sur Linux et macOS sans clé de distribution. Il reste indépendant du déploiement Hostinger. Voir [le contrôle iOS](../mobile/docs/IOS.md).
+
 Nest conserve ses modules fonctionnels et leurs exports d’injection explicites. Les contrôleurs importent les gardes et décorateurs via `auth/access`. Ils chargent `AuthModule` pour l’injection. Les favoris utilisent `catalog/public` pour filtrer les références médias. Les services de notification sont exposés par `notifications/public`. Prisma et le cache restent partagés. Aucun changement de schéma ni de politique SQL.
 
 Dans Flutter, `main.dart` assemble les dépendances et `app/app_router.dart` compose les neuf routes. Chaque fonctionnalité expose les symboles nécessaires dans `features/<nom>/<nom>.dart`. Les téléchargements possèdent leur dépôt et un modèle de métadonnées compatible avec les anciens fichiers. Ils ne dépendent plus du catalogue. Voir [les contrats mobiles](../mobile/README.md).

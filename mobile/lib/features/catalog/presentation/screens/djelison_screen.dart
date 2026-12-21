@@ -6,6 +6,7 @@ import '../../../profile/profile.dart';
 import '../../data/models/content_model.dart';
 import '../../data/repositories/catalog_repository.dart';
 import '../../../player/player.dart';
+import '../playback_selection.dart';
 
 class DjelisonScreen extends StatefulWidget {
   const DjelisonScreen({super.key});
@@ -17,6 +18,7 @@ class DjelisonScreen extends StatefulWidget {
 class _DjelisonScreenState extends State<DjelisonScreen> {
   List<ContentModel> _contents = [];
   bool _isLoading = true;
+  bool _loadFailed = false;
   bool _isFetchingStream = false;
 
   @override
@@ -26,6 +28,12 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
   }
 
   Future<void> _loadContents() async {
+    if (!_isLoading) {
+      setState(() {
+        _isLoading = true;
+        _loadFailed = false;
+      });
+    }
     try {
       final contents =
           await context.read<CatalogRepository>().getContents(type: 'audio');
@@ -36,7 +44,10 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+      });
     }
   }
 
@@ -45,18 +56,27 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
     setState(() => _isFetchingStream = true);
     final repo = context.read<CatalogRepository>();
 
-    // File d'attente = liste audio visible (bornée). URLs signées résolues en
-    // parallèle ; les morceaux qui échouent sont ignorés.
-    final queueSource = (_contents.isNotEmpty ? _contents : [content])
-        .take(20)
-        .toList();
-
     try {
+      final profile = context.read<ProfileBloc>().state;
+      final selection = PlaybackSelection(content, _visible(profile));
+      if (selection.youtubeId != null) {
+        if (AudioPlayerService.instance.isPlaying) {
+          await AudioPlayerService.instance.pause();
+        }
+        if (!mounted) return;
+        context.push('/player', extra: {
+          'youtubeId': selection.youtubeId,
+          'contentId': content.id,
+          'title': content.title,
+        });
+        return;
+      }
+
       String? episodeIdOf(ContentModel c) =>
           c.episodes.isNotEmpty ? c.episodes.first.id : null;
 
       final resolved = await Future.wait(
-        queueSource.map((c) async {
+        selection.audio.map((c) async {
           try {
             final url = await repo.getStreamToken(
                 contentId: c.id, episodeId: episodeIdOf(c));
@@ -74,12 +94,11 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
         }),
       );
       final tracks = resolved.whereType<AudioTrack>().toList();
-      if (tracks.isEmpty) throw Exception('no playable track');
+      if (!mounted || context.read<ProfileBloc>().state != profile) return;
+      final startIndex = selection.indexIn(tracks.map((t) => t.contentId));
 
-      final startIndex =
-          tracks.indexWhere((t) => t.contentId == content.id).clamp(0, tracks.length - 1);
-
-      await AudioPlayerService.instance.setQueue(tracks, initialIndex: startIndex);
+      await AudioPlayerService.instance
+          .setQueue(tracks, initialIndex: startIndex);
       if (!mounted) return;
       context.push('/audio-player');
     } catch (_) {
@@ -95,6 +114,11 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
     }
   }
 
+  List<ContentModel> _visible(ProfileState profile) =>
+      profile is ProfileReady && (profile.selected?.isChild ?? false)
+          ? _contents.where((c) => isKidsFriendly(c.ageRating)).toList()
+          : _contents;
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -103,12 +127,15 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
       );
     }
 
-    final profileState = context.watch<ProfileBloc>().state;
-    final isKids = profileState is ProfileReady &&
-        (profileState.selected?.isChild ?? false);
-    final visible = isKids
-        ? _contents.where((c) => isKidsFriendly(c.ageRating)).toList()
-        : _contents;
+    if (_loadFailed) {
+      return Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Impossible de charger DjeliSon.'),
+          TextButton(onPressed: _loadContents, child: const Text('Réessayer')),
+        ]),
+      );
+    }
+    final visible = _visible(context.watch<ProfileBloc>().state);
 
     final horizontalItems = visible.take(6).toList();
 

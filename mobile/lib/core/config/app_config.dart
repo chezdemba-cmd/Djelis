@@ -6,7 +6,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 /// Ordre de priorité pour `apiBaseUrl` :
 ///  1. `--dart-define=API_BASE_URL=...` (build CI / release — recommandé)
 ///  2. `.env` -> `API_BASE_URL` (développement local uniquement)
-///  3. `http://10.0.2.2:3000/api/v1` -> **DEBUG SEULEMENT** (émulateur Android)
+///  3. API locale en développement sur simulateur iOS ou émulateur Android.
 ///
 /// En **release**, si aucune URL n'est fournie par (1) ou (2), l'app lève une
 /// [StateError] au démarrage (fail-fast) plutôt que d'appeler un backend fantôme.
@@ -27,7 +27,8 @@ class AppConfig {
   static AppConfig get instance {
     final i = _instance;
     if (i == null) {
-      throw StateError('AppConfig.init() doit être appelé avant AppConfig.instance');
+      throw StateError(
+          'AppConfig.init() doit être appelé avant AppConfig.instance');
     }
     return i;
   }
@@ -40,16 +41,21 @@ class AppConfig {
     const defineEnvName = String.fromEnvironment('APP_ENV');
     final environment = defineEnvName.isNotEmpty
         ? defineEnvName
-        : (_tryDotenv('APP_ENV') ?? (kReleaseMode ? 'production' : 'development'));
+        : (_tryDotenv('APP_ENV') ??
+            (kReleaseMode ? 'production' : 'development'));
 
     String? resolvedUrl;
     if (defineUrl.isNotEmpty) {
       resolvedUrl = defineUrl;
     } else if (envUrl != null && envUrl.isNotEmpty) {
-      resolvedUrl = envUrl;
+      resolvedUrl = defaultTargetPlatform == TargetPlatform.iOS && !kReleaseMode
+          ? envUrl.replaceFirst('http://10.0.2.2:', 'http://localhost:')
+          : envUrl;
     } else if (!kReleaseMode) {
-      // Filet de sécurité DEV uniquement (émulateur Android -> localhost hôte).
-      resolvedUrl = 'http://10.0.2.2:3000/api/v1';
+      final host = defaultTargetPlatform == TargetPlatform.iOS
+          ? 'localhost'
+          : '10.0.2.2';
+      resolvedUrl = 'http://$host:3001/api/v1';
     }
 
     if (resolvedUrl == null || resolvedUrl.isEmpty) {
@@ -73,7 +79,8 @@ class AppConfig {
         : (_tryDotenv('LAUNCH_MODE_V1')?.toLowerCase() != 'false');
 
     const defineDsn = String.fromEnvironment('SENTRY_DSN');
-    final sentryDsn = defineDsn.isNotEmpty ? defineDsn : (_tryDotenv('SENTRY_DSN') ?? '');
+    final sentryDsn =
+        defineDsn.isNotEmpty ? defineDsn : (_tryDotenv('SENTRY_DSN') ?? '');
 
     return _instance = AppConfig._(
       apiBaseUrl: resolvedUrl,

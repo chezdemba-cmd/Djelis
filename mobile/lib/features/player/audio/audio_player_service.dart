@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
@@ -56,7 +58,11 @@ class AudioPlayerService {
     int initialIndex = 0,
     Duration? initialPosition,
   }) async {
-    _tracks = tracks;
+    if (tracks.isEmpty || initialIndex < 0 || initialIndex >= tracks.length) {
+      throw ArgumentError('Sélection audio indisponible');
+    }
+    final session = await AudioSession.instance;
+    await session.configure(const AudioSessionConfiguration.music());
     final sources = tracks
         .map(
           (t) => AudioSource.uri(
@@ -73,10 +79,12 @@ class AudioPlayerService {
 
     await _player.setAudioSource(
       ConcatenatingAudioSource(children: sources),
-      initialIndex: initialIndex.clamp(0, sources.length - 1),
+      initialIndex: initialIndex,
       initialPosition: initialPosition ?? Duration.zero,
     );
-    await _player.play();
+    _tracks = tracks;
+    // play() termine à la pause ou à la fin de la piste. Afficher le lecteur dès le chargement.
+    unawaited(_player.play());
   }
 
   Future<void> play() => _player.play();

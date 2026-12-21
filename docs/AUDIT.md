@@ -2,6 +2,10 @@
 
 Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le code au 21 décembre 2026. La validation des prestataires et les contrôles d’exploitation ci-dessous restent nécessaires avant une ouverture commerciale.
 
+## Vérifications du 22 décembre 2026
+
+L’analyse Flutter et les 22 tests passent sous Windows. Les nouveaux cas couvrent le renouvellement des jetons et la sélection du titre autorisé dans DjeliSon. Le projet iOS et les compilations mobiles sont décrits dans [le guide mobile](../mobile/README.md). La signature de distribution et les essais sur appareils physiques restent séparés de la compilation.
+
 ## Vérifications du 21 décembre 2026
 
 - 126 tests backend et 11 tests d’intégration réussis. Une base PostgreSQL 17 vide a reçu les quatre migrations. Les refus 401/403, les changements de rôle, la suspension, le lien de récupération à usage unique et la révocation des sessions ont été vérifiés. Le courrier était simulé.

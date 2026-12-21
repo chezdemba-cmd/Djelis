@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../config/app_config.dart';
 import '../errors/app_exception.dart';
 import '../storage/secure_storage_service.dart';
@@ -18,7 +19,7 @@ class ApiClient {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-App-Platform': 'flutter-android',
+        'X-App-Platform': 'flutter-${defaultTargetPlatform.name.toLowerCase()}',
         'X-App-Version': '1.0.0',
       },
     ));
@@ -26,8 +27,6 @@ class ApiClient {
     _dio.interceptors.addAll([
       _AuthInterceptor(_storage, _dio),
       _ErrorInterceptor(),
-      if (const bool.fromEnvironment('DART_DEBUG', defaultValue: false))
-        LogInterceptor(requestBody: true, responseBody: true),
     ]);
   }
 
@@ -69,7 +68,7 @@ class ApiClient {
 class _AuthInterceptor extends Interceptor {
   final SecureStorageService _storage;
   final Dio _dio;
-  bool _isRefreshing = false;
+  Future<String?>? _refresh;
 
   _AuthInterceptor(this._storage, this._dio);
 
@@ -87,35 +86,54 @@ class _AuthInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response?.statusCode == 401 && !_isRefreshing) {
-      _isRefreshing = true;
-      try {
-        final refreshToken = await _storage.getRefreshToken();
-        if (refreshToken == null) throw const UnauthorizedException();
-
-        final res = await _dio.post<Map<String, dynamic>>(
-          '/auth/refresh',
-          data: {'refresh_token': refreshToken},
-          options: Options(headers: {}), // skip auth interceptor loop
-        );
-        final newAccess = res.data!['access_token'] as String;
-        final newRefresh = res.data!['refresh_token'] as String;
-        await _storage.saveTokens(
-            accessToken: newAccess, refreshToken: newRefresh);
-
-        // Retry original request with new token
-        final retryOptions = err.requestOptions
-          ..headers['Authorization'] = 'Bearer $newAccess';
-        final retryRes = await _dio.fetch(retryOptions);
-        return handler.resolve(retryRes);
-      } catch (_) {
-        await _storage.clearAll();
-        return handler.reject(err);
-      } finally {
-        _isRefreshing = false;
-      }
+    final request = err.requestOptions;
+    if (err.response?.statusCode != 401 ||
+        _isPublicRoute(request.path) ||
+        request.extra['retried'] == true) {
+      return handler.next(err);
     }
-    handler.next(err);
+
+    try {
+      final current = await _storage.getAccessToken();
+      final alreadyRenewed = current != null &&
+          request.headers['Authorization'] != 'Bearer $current';
+      final token = alreadyRenewed
+          ? current
+          : await (_refresh ??= _renew().whenComplete(() => _refresh = null));
+      if (token == null) return handler.next(err);
+      request.extra['retried'] = true;
+      request.headers['Authorization'] = 'Bearer $token';
+      final response = await _dio.fetch<dynamic>(request);
+      handler.resolve(response);
+    } on DioException catch (failure) {
+      handler.next(failure);
+    } catch (_) {
+      handler.next(err);
+    }
+  }
+
+  Future<String?> _renew() async {
+    final refreshToken = await _storage.getRefreshToken();
+    if (refreshToken == null) return null;
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/auth/refresh',
+        data: {'refresh_token': refreshToken},
+      );
+      if (await _storage.getRefreshToken() != refreshToken) return null;
+      final access = res.data!['access_token'] as String;
+      await _storage.saveTokens(
+        accessToken: access,
+        refreshToken: res.data!['refresh_token'] as String,
+      );
+      return access;
+    } on DioException catch (failure) {
+      if (failure.response?.statusCode == 401 &&
+          await _storage.getRefreshToken() == refreshToken) {
+        await _storage.clearAll();
+      }
+      rethrow;
+    }
   }
 
   bool _isPublicRoute(String path) =>
