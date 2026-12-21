@@ -3,7 +3,8 @@
 Ce document est la checklist opérationnelle pour mettre en ligne la version de
 lancement (**DjeliSon ouvert & gratuit, DjaaSoo « Bientôt disponible »**).
 
-Pour l'infra générale (Supabase / Vercel / Render), voir `deployment_guide.md`.
+Pour la production actuelle sur Hostinger, suivre le [guide de déploiement](deployment_guide.md).
+Les indications Vercel et Supabase ci-dessous décrivent l’ancien hébergement.
 Pour Redis, voir `backend/REDIS.md`.
 
 ---

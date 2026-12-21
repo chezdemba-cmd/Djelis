@@ -1,14 +1,29 @@
-# 🚀 Guide de Déploiement Final (Production)
+# Déploiement de Djeli’S sur Hostinger
 
-> ⚠️ **Obsolète pour le backend** : le backend de production réel est déployé
-> sur **Vercel** (serverless, `backend/vercel.json` + `backend/api/index.ts`),
-> **pas** sur Render. La section « Étape 2 » ci-dessous (Render) ne correspond
-> à aucun déploiement actif — la suivre déploierait sur la mauvaise
-> plateforme. Voir `LAUNCH.md` pour la procédure à jour (variables
-> d'environnement, ordre de merge, checklist de lancement). `render.yaml` et
-> le `Dockerfile` associé restent dans le repo à titre d'alternative possible
-> (auto-hébergement Docker) mais ne sont pas ce qui tourne en production
-> aujourd'hui.
+Depuis le 21 décembre 2026, Coolify héberge le site `djelis.com` et l’API
+`api.djelis.com`. Le premier test automatique des deux services a réussi
+avec [la révision 4626b1d](https://github.com/chezdemba-cmd/Djelis/actions/runs/50700996736).
+
+1. Publier sur `main`. Le [workflow GitHub Actions](.github/workflows/ci.yml)
+   avance `hostinger-production` une fois les contrôles bloquants réussis.
+2. Dans Coolify, vérifier que `djelis-web` et `djelis-backend` ont livré
+   le même commit via la GitHub App. Les jetons temporaires de migration
+   peuvent être révoqués après usage.
+3. Contrôler [la connexion](https://djelis.com/login), [la santé de l’API](https://api.djelis.com/api/v1/health)
+   et les pochettes. Vérifier la disponibilité de PostgreSQL et le refus
+   de l’historique sans session. Conserver le volume des médias privés.
+
+Les fichiers `vercel.json` de la racine, de `web-app` et de `backend`
+désactivent les [déploiements Git de Vercel](https://vercel.com/docs/project-configuration/git-configuration#gitdeploymentenabled)
+avec `git.deploymentEnabled` à `false`. Le réglage s’applique aux branches
+qui contiennent cette configuration. Il conserve les projets, les anciennes
+livraisons et la zone DNS. Pour réactiver une cible, retirer ce réglage
+de sa configuration après avoir vérifié les variables et les domaines.
+
+## Archives de la configuration précédente
+
+Les étapes Supabase, Render et Vercel ci-dessous sont historiques.
+Pour la production actuelle, suivre la procédure Hostinger ci-dessus.
 
 Ce document vous guide pas à pas pour déployer de manière sécurisée les différentes briques de votre infrastructure (Base de données, API Backend, et Interface Web).
 
