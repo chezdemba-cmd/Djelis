@@ -12,6 +12,12 @@ interface ThrottlerStorageRecord {
 
 const msToSec = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
 
+interface LocalCounter {
+  hits: number;
+  expiresAt: number;
+  blockedUntil: number;
+}
+
 /**
  * Stockage Redis pour `@nestjs/throttler` v6 — partagé entre toutes les
  * instances serverless (Vercel). Utilisé uniquement si `REDIS_URL` est défini ;
@@ -23,7 +29,14 @@ const msToSec = (ms: number) => Math.max(0, Math.ceil(ms / 1000));
 export class RedisThrottlerStorage implements ThrottlerStorage {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
 
-  constructor(private readonly redis: Redis) {}
+  private readonly counters = new Map<string, LocalCounter>();
+  private nextCleanup = 0;
+  private nextWarning = 0;
+
+  constructor(
+    private readonly redis: Redis,
+    private readonly maxCounters = 10_000
+  ) {}
 
   async increment(
     key: string,
@@ -40,23 +53,68 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
         blockDuration,
         throttlerName
       );
-    } catch (err) {
-      // Une panne Redis ne doit jamais mettre l'API entière hors service : on
-      // dégrade en laissant passer la requête (fail-open) plutôt que de
-      // propager une erreur qui ferait échouer le `ThrottlerGuard` global sur
-      // TOUTE route, y compris hors rate-limiting.
-      this.logger.warn(
-        `Redis indisponible pour le rate-limiting (${throttlerName}), requête autorisée par défaut: ${
-          (err as Error)?.message || err
-        }`
+    } catch {
+      const now = Date.now();
+      if (now >= this.nextWarning) {
+        this.nextWarning = now + 60_000;
+        this.logger.warn("Redis indisponible, limitation locale par instance.");
+      }
+      return this.incrementLocally(
+        `${throttlerName}:${key}`,
+        ttl,
+        limit,
+        blockDuration,
+        now
       );
-      return {
-        totalHits: 0,
-        timeToExpire: msToSec(ttl),
-        isBlocked: false,
-        timeToBlockExpire: 0,
-      };
     }
+  }
+
+  private incrementLocally(
+    key: string,
+    ttl: number,
+    limit: number,
+    blockDuration: number,
+    now: number
+  ): ThrottlerStorageRecord {
+    if (now >= this.nextCleanup) {
+      this.nextCleanup = now + 1000;
+      for (const [id, entry] of this.counters) {
+        if (entry.expiresAt <= now && entry.blockedUntil <= now) {
+          this.counters.delete(id);
+        }
+      }
+    }
+
+    let counter = this.counters.get(key);
+    if (!counter) {
+      // Ne pas évincer un blocage actif sous pression mémoire.
+      if (this.counters.size >= this.maxCounters) {
+        return {
+          totalHits: limit + 1,
+          timeToExpire: 1,
+          isBlocked: true,
+          timeToBlockExpire: 1,
+        };
+      }
+      counter = { hits: 0, expiresAt: now + ttl, blockedUntil: 0 };
+      this.counters.set(key, counter);
+    }
+    if (counter.blockedUntil <= now) {
+      if (counter.expiresAt <= now) {
+        counter.hits = 0;
+        counter.expiresAt = now + ttl;
+      }
+      if (++counter.hits > limit) {
+        counter.blockedUntil =
+          blockDuration > 0 ? now + blockDuration : counter.expiresAt;
+      }
+    }
+    return {
+      totalHits: counter.hits,
+      timeToExpire: msToSec(counter.expiresAt - now),
+      isBlocked: counter.blockedUntil > now,
+      timeToBlockExpire: msToSec(counter.blockedUntil - now),
+    };
   }
 
   private async incrementInRedis(
@@ -82,10 +140,12 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
     }
 
     const totalHits = await this.redis.incr(hitKey);
-    if (totalHits === 1) {
+    // Réparer aussi une expiration manquée lors d'une coupure après INCR.
+    let hitPttl = await this.redis.pttl(hitKey);
+    if (hitPttl === -1) {
       await this.redis.pexpire(hitKey, ttl);
+      hitPttl = ttl;
     }
-    const hitPttl = await this.redis.pttl(hitKey);
     const timeToExpire = msToSec(hitPttl > 0 ? hitPttl : ttl);
 
     const isBlocked = totalHits > limit;

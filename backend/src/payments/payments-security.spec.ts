@@ -17,7 +17,7 @@ describe("Payment activation security", () => {
 
   // A serialized transaction double with rollback makes both callbacks see
   // PENDING before the claim, and checks that only the winner grants access.
-  // PostgreSQL's row-lock semantics still need a real-DB integration test.
+  // The equivalent PostgreSQL race is covered in payments.e2e-spec.ts.
   beforeEach(() => {
     process.env.CINETPAY_SECRET = "test-secret";
     process.env.CINETPAY_SITE_ID = "test-site";
@@ -165,6 +165,35 @@ describe("Payment activation security", () => {
     );
   }
 
+  it.each(["wave", "cinetpay"])(
+    "refuses a simulated %s checkout in production",
+    async (gateway) => {
+      process.env.NODE_ENV = "production";
+      process.env.ENABLE_PAYMENT_SIMULATION = "true";
+      await expect(
+        service.createTransaction("user", 1, gateway)
+      ).rejects.toThrow("Simulation");
+      await expect(
+        service.createRental("user", "film", gateway)
+      ).rejects.toThrow("Simulation");
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(["wave", "cinetpay"])(
+    "refuses %s without callback verification",
+    async (gateway) => {
+      delete process.env.WAVE_WEBHOOK_SECRET;
+      delete process.env.CINETPAY_SECRET;
+      await expect(
+        service.createTransaction("user", 1, gateway)
+      ).rejects.toThrow("indisponible");
+      expect(prisma.payment.create).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
   it("rejects invalid signatures without touching the database or provider", async () => {
     await expect(cinetpay({}, "invalid")).rejects.toThrow();
     expect(prisma.payment.findFirst).not.toHaveBeenCalled();
@@ -309,6 +338,25 @@ describe("Payment activation security", () => {
     await expect(wave()).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
   });
+  it.each(["cinetpay", "wave"])(
+    "requires an HTTPS checkout link for %s",
+    async (gateway) => {
+      const url = "http://example.org/checkout";
+      fetchMock.mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          id: "cos-test",
+          wave_launch_url: url,
+          data: { payment_url: url },
+        }),
+      });
+      await expect(
+        service.createTransaction("user", 1, gateway)
+      ).rejects.toMatchObject({ status: 503 });
+      expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
+    }
+  );
+
   it("creates Wave sessions with client_reference and persists their ID", async () => {
     fetchMock.mockResolvedValue({
       ok: true,

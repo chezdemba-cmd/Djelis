@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/shared/session/SessionContext";
-import { storeAccessToken, clearClientAuth, markSessionActive } from "@/shared/auth/authClient";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
 import "@/modules/account/login.css";
 
@@ -58,21 +57,10 @@ export default function RegisterPage() {
       const refreshToken = data.refresh_token || data.refreshToken;
       if (!token) throw new Error("Jeton d'accès manquant.");
 
-      storeAccessToken(token);
-      markSessionActive();
-
-      const sessionRes = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, refreshToken }),
-      });
-      if (!sessionRes.ok) throw new Error("Échec de synchronisation de la session.");
-
       await login(token, refreshToken);
       router.push("/browse");
     } catch (err) {
       console.error("Register error:", err);
-      clearClientAuth();
       setErrorMsg("Service momentanément indisponible. Réessayez plus tard.");
       setLoading(false);
     }

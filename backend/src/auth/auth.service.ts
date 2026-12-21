@@ -11,8 +11,7 @@ import { LoginDto } from "./dto/login.dto";
 import { JwtService } from "@nestjs/jwt";
 import * as bcrypt from "bcryptjs";
 import * as crypto from "crypto";
-import { EmailService } from "../notifications/email.service";
-import { SmsService } from "../notifications/sms.service";
+import { EmailService, SmsService } from "../notifications/public";
 
 const BCRYPT_ROUNDS = 12;
 

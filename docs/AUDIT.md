@@ -1,6 +1,14 @@
 ﻿# Audit technique — Djeli’S
 
-12 novembre 2026. Audit local du code web, API et mobile, accompagné d'une migration modulaire du web. Les quatre P1 ci-dessous décrivent les constats initiaux et ont ensuite été corrigés dans le code ; les P2 restent ouverts. La validation en sandbox et sur la configuration distante reste nécessaire. P1 = prioritaire avant une ouverture avec paiements/droits commerciaux ; P2 = prochaine itération.
+Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le code au 21 décembre 2026. La validation des prestataires et les contrôles d’exploitation ci-dessous restent nécessaires avant une ouverture commerciale.
+
+## Vérifications du 21 décembre 2026
+
+- 126 tests backend et 11 tests d’intégration réussis. Une base PostgreSQL 17 vide a reçu les quatre migrations. Les refus 401/403, les changements de rôle, la suspension, le lien de récupération à usage unique et la révocation des sessions ont été vérifiés. Le courrier était simulé.
+- Pour chaque passerelle, deux notifications concurrentes puis une répétition ont produit un seul abonnement. Un échec vérifié n’a accordé aucun droit. Les transactions sont réelles sur la base de test, les réponses Wave et CinetPay sont simulées.
+- Le serveur a refusé la lecture pour une origine non autorisée, un pays absent ou interdit, un compte sans droit et une location expirée. Un pays permis ne suffit pas à lui seul hors lancement.
+- Les compilations web et API, le lint, les six tests Node, l’analyse Flutter et les 15 tests mobiles passent. Flutter a utilisé une copie temporaire des sources et la configuration d’exemple pour éviter l’apostrophe dans le chemin Windows.
+- Voir [les sauvegardes et contrôles publics](AUDIT-HOSTINGER-2026-12-17.md). Il reste à vérifier la réception dans une vraie boîte, les prestataires de paiement en environnement marchand de test, la configuration distante des rôles SQL et du proxy, la lecture sur téléphone et la distribution mobile.
 
 Complément du 18 décembre 2026. La lecture protégée du volume Hostinger utilise un lien signé valable une heure, délivré après les contrôles du serveur. Le mode de lancement donne accès aux titres classés audio aux comptes connectés, même si le support est un MP4 premium. Le lecteur évite le repli de démonstration pour ces médias. Voir [le suivi de migration et les contrôles](AUDIT-HOSTINGER-2026-12-17.md).
 
@@ -69,29 +77,21 @@ Le web distingue un catalogue vide d’une panne et permet de réessayer. Le lec
 
 Les deux clients proposent la récupération par e-mail. Les tests simulent le prestataire. La réception dans une vraie boîte et la diffusion de la nouvelle version mobile restent à vérifier. Le web génère `robots.txt` et `sitemap.xml` pour le domaine principal.
 
-### P2 — Protection anti-abus dégradée lors d'une panne Redis
+### P2 corrigé le 21 décembre 2026 — Limites pendant une panne Redis
 
-Référence : `backend/src/common/redis-throttler.storage.ts:45`.
+En cas d’erreur Redis, `backend/src/common/redis-throttler.storage.ts` applique les quotas par clé dans chaque processus, avec un maximum de 10 000 compteurs. Si cette capacité est atteinte, les nouvelles clés reçoivent HTTP 429 jusqu’à libération de place. Les compteurs locaux et partagés sont indépendants. Pendant une panne, le quota effectif peut donc augmenter sur plusieurs instances ou à la transition entre les deux modes.
 
-En cas d'erreur Redis, le stockage retourne zéro tentative et laisse passer la requête. Cette disponibilité choisie retire les limitations distribuées, y compris sur connexion/OTP. Les tests actuels confirment ce comportement.
+Les 120 tests backend passent. Avec Redis simulé en panne et le garde Nest actif, la 11ᵉ connexion en une minute et la 4ᵉ demande de code en cinq minutes reçoivent HTTP 429 avant l’appel du service. Les tests couvrent aussi les blocages, la saturation, l’expiration et le retour de Redis. Aucune panne n’a été provoquée sur le serveur distant.
 
-Action : définir une stratégie distincte pour les endpoints sensibles (repli borné, refus temporaire ou autre limitation) et alerter sur les pannes Redis.
+### P2 corrigé le 21 décembre 2026 — Persistance du jeton web
 
-### P2 — Jeton d'accès disponible au JavaScript
+Le client web retire les anciennes clés `accessToken` et `jwt_token` de localStorage au démarrage. Il garde le jeton Bearer en mémoire dans l’onglet pour les appels directs à Nest. Les cookies HttpOnly assurent la persistance. Le rôle renvoyé par `/api/auth/me` après validation du jeton sert uniquement à l’interface. Une injection de script active pourrait encore utiliser la session ouverte.
 
-Référence : `web-app/src/shared/auth/authClient.js:50`.
+Les quatre tests de `node --test web-app/test/auth-client.test.mjs` passent. Un contrôle Chromium du site compilé avec une API simulée a vérifié la migration du stockage, la connexion unique, les cookies HttpOnly, le retour sur la page admin après rechargement, la redirection d’un utilisateur ordinaire et la déconnexion dans deux onglets. Ce contrôle ne teste pas le serveur de production.
 
-Le jeton d'accès est conservé dans localStorage. Une XSS peut le lire ; les cookies HttpOnly du proxy ne suppriment pas cette seconde copie. Le renouvellement reste protégé par un cookie HttpOnly, ce qui réduit une partie du risque.
+### P2 corrigé le 21 décembre 2026 — Modules backend et mobile
 
-Action : envisager un transport web via serveur/cookies HttpOnly, ou limiter la persistance du jeton d'accès et renforcer les mesures contre les XSS. Aucun test d'injection ni audit complet des en-têtes déployés n'a été effectué.
-
-### P2 — Frontières backend/mobile encore conventionnelles
-
-Références : `backend/src/admin/admin.controller.ts`, `mobile/lib/core/router/app_router.dart`, `mobile/lib/features/catalog/data/repositories/download_repository.dart`.
-
-Nest importe les guards et décorateurs auth par leurs chemins internes. Flutter importe les modèles/BLoC internes d'autres features ; le dépôt de téléchargements est dans catalog mais dépend du service downloads. Le routeur core dépend directement des écrans. Ces liens augmentent l'impact des modifications et ne sont pas couverts par le nouveau contrôle web.
-
-Action : définir des contrats publics ciblés côté Nest/Flutter, rattacher le dépôt de téléchargements à downloads et déplacer la composition des routes hors du noyau technique. Migrer progressivement avec analyse Flutter et tests de navigation ; ne pas simplement créer des barrels qui exportent tous les internes.
+Les modules Nest importent les gardes par `auth/access` et les dépendances injectées par leurs modules. Le routeur Flutter est dans `app`. Le dépôt et les métadonnées des téléchargements appartiennent à `downloads`. Les imports entre fonctionnalités passent par leurs contrats publics. La CI vérifie les imports, les cycles entre modules, les neuf routes et la compatibilité des anciennes métadonnées.
 
 ## Points favorables observés
 

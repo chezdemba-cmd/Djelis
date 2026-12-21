@@ -7,7 +7,7 @@ import {
   ForbiddenException,
   BadRequestException,
 } from "@nestjs/common";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { JwtAuthGuard } from "../auth/access";
 import { RevenueShareService } from "./revenue-share.service";
 
 @Controller("payments/revenue-share")

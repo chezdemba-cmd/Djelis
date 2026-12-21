@@ -29,7 +29,8 @@ secrets, voir `SECURITY.md`.
 - Bouton "Supprimer mon compte" (web) factice → appelle réellement
   `DELETE /api/v1/users/me`.
 - Throttler Redis qui ferait tomber toute l'API en 500 en cas de panne
-  Redis → fail-open avec log d'avertissement.
+  Redis → autorisation par défaut en septembre, remplacée le 21 décembre par
+  une [limitation locale par instance](backend/REDIS.md#limitation-des-requêtes).
 - `deployment_guide.md` décrivait un déploiement Render jamais utilisé en
   réalité (le backend tourne sur Vercel serverless) → doc corrigée.
 - RLS Supabase présentée comme "active" alors qu'elle est décorative (le

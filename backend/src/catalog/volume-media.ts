@@ -4,9 +4,13 @@ import { existsSync, lstatSync, readFileSync } from "fs";
 import { join } from "path";
 
 export const mediaRoot = process.env.DJELIS_MEDIA_ROOT || "/data/djelis-media";
-const api = (process.env.PUBLIC_API_URL || "https://api.djelis.com").replace(/\/+$/, "");
+const api = (process.env.PUBLIC_API_URL || "https://api.djelis.com").replace(
+  /\/+$/,
+  ""
+);
 const base = api + "/api/v1/media";
-const sha = (v: string | Buffer) => createHash("sha256").update(v).digest("hex");
+const sha = (v: string | Buffer) =>
+  createHash("sha256").update(v).digest("hex");
 const files = new Set<string>();
 const refs = new Map<string, string>();
 
@@ -16,15 +20,26 @@ if (existsSync(index)) {
   try {
     const entries = JSON.parse(readFileSync(index, "utf8"));
     for (const [key, file] of Object.entries(entries)) {
-      if (!/^[a-f0-9]{64}$/.test(key) || typeof file !== "string" ||
-          !/^[a-f0-9]{64}\.(png|jpg|mp4)$/.test(file)) throw Error();
+      if (
+        !/^[a-f0-9]{64}$/.test(key) ||
+        typeof file !== "string" ||
+        !/^[a-f0-9]{64}\.(png|jpg|mp4)$/.test(file)
+      )
+        throw Error();
       const path = join(mediaRoot, file);
-      if (!files.has(file) && (!lstatSync(path).isFile() ||
-          sha(readFileSync(path)) !== file.slice(0, 64))) throw Error();
+      if (
+        !files.has(file) &&
+        (!lstatSync(path).isFile() ||
+          sha(readFileSync(path)) !== file.slice(0, 64))
+      )
+        throw Error();
       files.add(file);
       refs.set(key, file);
     }
-    Logger.log(`Volume vérifié, ${files.size} fichiers pour ${refs.size} références`, "Media");
+    Logger.log(
+      `Volume vérifié, ${files.size} fichiers pour ${refs.size} références`,
+      "Media"
+    );
   } catch {
     files.clear();
     refs.clear();
@@ -61,13 +76,29 @@ export function volumePlayback(ref: string) {
   if (!file) return null;
   if (!file.endsWith(".mp4")) throw new ServiceUnavailableException();
   const expires = String(Math.floor(Date.now() / 1000) + 3600);
-  return `${base}/play/${file}?expires=${expires}&signature=${sign(file, expires)}`;
+  return `${base}/play/${file}?expires=${expires}&signature=${sign(
+    file,
+    expires
+  )}`;
 }
 
-export function validPlayback(file: string, expires: string, signature: string) {
-  if (!files.has(file) || !file.endsWith(".mp4") ||
-      typeof expires !== "string" || !/^\d{10}$/.test(expires) ||
-      Number(expires) <= Math.floor(Date.now() / 1000) ||
-      typeof signature !== "string" || !/^[a-f0-9]{64}$/.test(signature)) return false;
-  return timingSafeEqual(Buffer.from(signature), Buffer.from(sign(file, expires)));
+export function validPlayback(
+  file: string,
+  expires: string,
+  signature: string
+) {
+  if (
+    !files.has(file) ||
+    !file.endsWith(".mp4") ||
+    typeof expires !== "string" ||
+    !/^\d{10}$/.test(expires) ||
+    Number(expires) <= Math.floor(Date.now() / 1000) ||
+    typeof signature !== "string" ||
+    !/^[a-f0-9]{64}$/.test(signature)
+  )
+    return false;
+  return timingSafeEqual(
+    Buffer.from(signature),
+    Buffer.from(sign(file, expires))
+  );
 }

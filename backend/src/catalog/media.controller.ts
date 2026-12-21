@@ -1,5 +1,11 @@
 import {
-  Controller, ForbiddenException, Get, NotFoundException, Param, Query, Res,
+  Controller,
+  ForbiddenException,
+  Get,
+  NotFoundException,
+  Param,
+  Query,
+  Res,
 } from "@nestjs/common";
 import type { Response } from "express";
 import { isCover, mediaRoot, validPlayback } from "./volume-media";
@@ -21,7 +27,8 @@ export class MediaController {
     @Res() res: Response
   ) {
     res.set("Cache-Control", "private, no-store");
-    if (!validPlayback(file, expires, signature)) throw new ForbiddenException();
+    if (!validPlayback(file, expires, signature))
+      throw new ForbiddenException();
     res.set("Cross-Origin-Resource-Policy", "same-site");
     res.sendFile(file, { root: mediaRoot, cacheControl: false });
   }

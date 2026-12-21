@@ -1,9 +1,50 @@
 import { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
+import { APP_GUARD } from "@nestjs/core";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { RedisThrottlerStorage } from "../common/redis-throttler.storage";
 import * as request from "supertest";
 import { configure } from "../bootstrap";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
+
+describe("Auth HTTP sans Redis", () => {
+  it("renvoie 429 aux tentatives de connexion et d’OTP excédentaires", async () => {
+    const redis = { pttl: jest.fn().mockRejectedValue(new Error("offline")) };
+    const service = { login: jest.fn(), requestOtp: jest.fn() };
+    const module = await Test.createTestingModule({
+      imports: [
+        ThrottlerModule.forRoot({
+          throttlers: [{ ttl: 60000, limit: 100 }],
+          storage: new RedisThrottlerStorage(redis as any),
+        }),
+      ],
+      controllers: [AuthController],
+      providers: [
+        { provide: AuthService, useValue: service },
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+      ],
+    }).compile();
+    const app = module.createNestApplication();
+    configure(app);
+    await app.init();
+    try {
+      const post = (path: string) =>
+        request(app.getHttpServer()).post(`/api/v1/auth/${path}`);
+      const login = () =>
+        post("login").send({ email: "a@example.org", password: "password123" });
+      const otp = () => post("otp/request").send({ phone: "+221770000000" });
+      for (let i = 0; i < 10; i++) await login().expect(200);
+      await login().expect(429).expect("Retry-After", /^\d+$/);
+      for (let i = 0; i < 3; i++) await otp().expect(200);
+      await otp().expect(429);
+      expect(service.login).toHaveBeenCalledTimes(10);
+      expect(service.requestOtp).toHaveBeenCalledTimes(3);
+    } finally {
+      await app.close();
+    }
+  });
+});
 
 describe("Auth HTTP validation with production configuration", () => {
   let app: INestApplication;

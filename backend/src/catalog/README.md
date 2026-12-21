@@ -1,5 +1,7 @@
 ﻿# Catalogue et lecture
 
+Les favoris importent stripMediaRefs par catalog/public. Les contrôleurs de lecture dépendent de AuthModule. Les tests PostgreSQL exercent la détection du pays et la validité des locations via le point d’entrée HTTP.
+
 Le module Nest `CatalogModule` expose le catalogue sous `/api/v1/catalog` (alias `/catalogue`), la signature et la progression sous `/api/v1/stream` et les fichiers du volume sous `/api/v1/media`. Il utilise Prisma et l’authentification de l’API. Supabase reste pris en charge pour les références non migrées lorsque le service est configuré.
 
 La migration `20261221030000_hide_demo_audio` désactive uniquement les deux fiches de démonstration identifiées par leur UUID et leur slug, sans média principal. Les favoris et l’historique restent en base. Pour les republier, associer et vérifier les médias réels puis remettre `isActive` à vrai. Pendant le lancement, « Depannage » reste classé audio et accessible gratuitement avec un compte connecté. Le contrôle territorial et la signature du MP4 sont conservés.

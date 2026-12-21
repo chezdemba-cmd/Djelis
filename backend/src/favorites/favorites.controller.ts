@@ -12,8 +12,8 @@ import {
   HttpStatus,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { stripMediaRefs } from "../catalog/media-sanitizer";
+import { JwtAuthGuard } from "../auth/access";
+import { stripMediaRefs } from "../catalog/public";
 
 @Controller("favorites")
 @UseGuards(JwtAuthGuard)

@@ -12,7 +12,18 @@ export async function GET() {
         headers: { Authorization: `Bearer ${token.value}` },
         cache: 'no-store',
       });
-      if (response.ok) return NextResponse.json({ authenticated: true });
+      if (response.ok) {
+        // Nest a validé le JWT. Le rôle ne sert qu'à afficher la navigation.
+        const payload = Buffer.from(token.value.split('.')[1], 'base64url');
+        const { role } = JSON.parse(payload.toString('utf8'));
+        return NextResponse.json(
+          { authenticated: true, role },
+          { headers: { 'Cache-Control': 'private, no-store' } }
+        );
+      }
+      if (response.status !== 401) {
+        return NextResponse.json({ authenticated: false }, { status: 503 });
+      }
     } catch {
       return NextResponse.json({ authenticated: false }, { status: 503 });
     }

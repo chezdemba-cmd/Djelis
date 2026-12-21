@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { storeAccessToken, clearClientAuth } from "@/shared/auth/authClient";
+import { useSession } from "@/shared/session/SessionContext";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
 
 export default function PlansModal({ isOpen, onClose, onComplete, initialMode = "register" }) {
@@ -13,7 +13,7 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [isLogin, setIsLogin] = useState(initialMode === "login");
   const [errorMsg, setErrorMsg] = useState("");
-  const [authTokens, setAuthTokens] = useState(null);
+  const { login } = useSession();
 
   useEffect(() => {
     if (isOpen) {
@@ -49,22 +49,11 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
         if (res.ok) {
           const token = data.access_token || data.accessToken;
           const refreshToken = data.refresh_token || data.refreshToken;
-          if (token) {
-             storeAccessToken(token);
-             setAuthTokens({ access_token: token, refresh_token: refreshToken });
-             const sessionResponse = await fetch('/api/auth/login', {
-               method: 'POST',
-               headers: { 'Content-Type': 'application/json' },
-               body: JSON.stringify({ token, refreshToken }),
-             });
-             if (!sessionResponse.ok) throw new Error('Session verification failed');
-             // Connexion, ou inscription en mode lancement (pas de forfait) :
-             // on termine directement sans passer par les étapes d'abonnement.
-             if (isLogin || LAUNCH_MODE) {
-                if (onComplete) onComplete({ access_token: token, refresh_token: refreshToken });
-                onClose();
-                return;
-             }
+          if (!token) throw new Error("Jeton d'accès manquant.");
+          await login(token, refreshToken);
+          if (isLogin || LAUNCH_MODE) {
+            finishFlow();
+            return;
           }
         } else {
           setErrorMsg(data.message || "Une erreur est survenue.");
@@ -72,7 +61,6 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
         }
       } catch (err) {
         console.error("Error connecting to NestJS Auth API.", err);
-        clearClientAuth();
         setErrorMsg("Service momentanément indisponible. Veuillez réessayer.");
         return;
       }
@@ -90,7 +78,7 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
   };
 
   const finishFlow = () => {
-    if (onComplete) onComplete(authTokens);
+    if (onComplete) onComplete();
     onClose();
   };
 

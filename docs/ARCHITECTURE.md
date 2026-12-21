@@ -2,6 +2,12 @@
 
 État du 12 novembre 2026, complété le 21 décembre pour le catalogue et les comptes.
 
+## Session web et limitation des requêtes
+
+`shared/auth` conserve le jeton Bearer dans la mémoire de l’onglet. Après rechargement, `shared/session` restaure l’affichage via `GET /api/auth/me` qui vérifie le cookie auprès de Nest avant de renvoyer le rôle. Au premier appel direct nécessitant un jeton, le client utilise `POST /api/auth/refresh`. Les navigateurs compatibles sérialisent la rotation des cookies entre onglets avec Web Locks. BroadcastChannel signale les connexions et déconnexions sans transmettre de jeton.
+
+Le garde global de Nest conserve les quotas des routes en cas de panne Redis grâce à des compteurs bornés par processus. Voir [le fonctionnement en cas de panne](../backend/REDIS.md#limitation-des-requêtes).
+
 ## Récupération du compte et publication du catalogue
 
 Le web et Flutter envoient l’adresse à `POST /api/v1/auth/forgot-password`. Le lien reçu ouvre la page web `/reset-password`, y compris depuis un téléphone. La consommation du lien et la suppression des sessions en base forment une seule transaction. Voir [le contrat Auth](../backend/src/auth/README.md).
@@ -46,17 +52,17 @@ Le module catalogue conserve provisoirement favoris, historique, lecture et loca
 
 ## Backend et mobile
 
-Nest possède les modules auth, users, profile, catalog, favorites, payments, admin, notifications et health. Prisma et le cache constituent l'infrastructure commune. Les contrôleurs consomment encore directement des fichiers internes d'authentification ; leurs exports Nest ne suffisent pas à contrôler tous les imports TypeScript. Aucun schéma Prisma ni règle RLS n'a été modifié.
+Nest conserve ses modules fonctionnels et leurs exports d’injection explicites. Les contrôleurs importent les gardes et décorateurs via `auth/access`. Ils chargent `AuthModule` pour l’injection. Les favoris utilisent `catalog/public` pour filtrer les références médias. Les services de notification sont exposés par `notifications/public`. Prisma et le cache restent partagés. Aucun changement de schéma ni de politique SQL.
 
-Flutter possède auth, profile, catalog, subscription, downloads et player ; `core` porte réseau, stockage, thème, configuration et routage. Les échanges actuels passent souvent par des imports internes de modèles et de BLoC. Le routeur technique importe les écrans fonctionnels : composition et infrastructure restent à distinguer dans une prochaine migration mobile.
+Dans Flutter, `main.dart` assemble les dépendances et `app/app_router.dart` compose les neuf routes. Chaque fonctionnalité expose les symboles nécessaires dans `features/<nom>/<nom>.dart`. Les téléchargements possèdent leur dépôt et un modèle de métadonnées compatible avec les anciens fichiers. Ils ne dépendent plus du catalogue. Voir [les contrats mobiles](../mobile/README.md).
 
 ## Contrôle automatique
 
 `node scripts/check-boundaries.cjs` analyse l'AST JS/TS avec le TypeScript installé par les workspaces. Exécuter après installation des dépendances à la racine. Il résout les imports relatifs et l'alias `@/`, les réexports, `import()` et `require()` littéraux ; refuse les imports internes provenant d'un autre domaine ou d'app, shared → modules/app, modules → app, imports locaux introuvables et cycles de modules. Les imports dynamiques calculés sont refusés.
 
-Les seules entrées publiques autorisées sont `index.js` et `data.js`. Le contrôle est relié au lint et au build web, et au build racine. Quatre sondes temporaires ont vérifié le refus d'un import relatif interne, d'un réexport depuis shared, d'un import dynamique et d'un require internes ; elles ont été supprimées.
+Sur le web, les entrées publiques sont `index.js` et `data.js`. Le lint et le build de web-app exécutent cette partie du contrôle. À la racine, `npm run check:boundaries` contrôle également les imports et cycles Nest et Flutter. La CI appelle cette commande et teste des violations représentatives dans des dossiers temporaires.
 
-Limites : contrôle du web seulement ; pas d'analyse des imports CSS, des accès réseau, des chaînes utilisées par eval, ni de l'isolation des dépendances npm. Les cycles internes à un même domaine ne sont pas recherchés. Il ne valide pas les permissions d'une base distante. Les API serveur et les politiques RLS constituent des contrôles distincts.
+Le contrôle Nest couvre les imports et réexports TypeScript, les appels littéraux à `require` et `import` et les chemins relatifs ou préfixés par `src/`, hors tests. Le contrôle Dart lit les directives statiques relatives et `package:djelis_mobile/`. Il ne remplace pas l’analyseur Dart. Les cycles internes à un domaine, les accès réseau, les dépendances CSS et les permissions SQL ne sont pas analysés.
 
 ## Contrats renforcés après audit
 

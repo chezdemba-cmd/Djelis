@@ -1,5 +1,5 @@
-import '../models/content_model.dart';
-import '../../../downloads/data/download_service.dart';
+import 'download_item.dart';
+import 'download_service.dart';
 
 class DownloadRepository {
   final DownloadService _downloadService;
@@ -8,7 +8,7 @@ class DownloadRepository {
       : _downloadService = downloadService ?? DownloadService();
 
   Future<String?> downloadContent(
-      String url, String filename, ContentModel content,
+      String url, String filename, DownloadItem content,
       {Function(int, int)? onProgress}) {
     return _downloadService.downloadFile(url, filename, content,
         onProgress: onProgress);
@@ -22,7 +22,7 @@ class DownloadRepository {
     return _downloadService.getFilePath(filename);
   }
 
-  Future<List<ContentModel>> getDownloadedContents() {
+  Future<List<DownloadItem>> getDownloadedContents() {
     return _downloadService.getDownloadedContents();
   }
 

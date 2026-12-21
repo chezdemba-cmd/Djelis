@@ -13,7 +13,11 @@ import { RedisThrottlerStorage } from "./common/redis-throttler.storage";
 const REDIS_URL = process.env.REDIS_URL;
 const throttlerStorage = REDIS_URL
   ? new RedisThrottlerStorage(
-      new Redis(REDIS_URL, { maxRetriesPerRequest: 3, lazyConnect: false })
+      new Redis(REDIS_URL, {
+        maxRetriesPerRequest: 1,
+        commandTimeout: 1500,
+        enableOfflineQueue: false,
+      })
     )
   : undefined;
 import { AuthModule } from "./auth/auth.module";

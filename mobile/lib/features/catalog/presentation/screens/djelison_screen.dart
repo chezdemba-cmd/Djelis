@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../profile/data/models/profile_model.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
-import '../../../profile/presentation/bloc/profile_state.dart';
+import '../../../profile/profile.dart';
 import '../../data/models/content_model.dart';
 import '../../data/repositories/catalog_repository.dart';
-import '../../../player/audio/audio_player_service.dart';
+import '../../../player/player.dart';
 
 class DjelisonScreen extends StatefulWidget {
   const DjelisonScreen({super.key});

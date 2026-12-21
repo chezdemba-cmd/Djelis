@@ -6,10 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
-import '../../../profile/presentation/bloc/profile_state.dart';
+import '../../../profile/profile.dart';
 import '../../data/repositories/catalog_repository.dart';
-import '../../../player/audio/audio_player_service.dart';
+import '../../../player/player.dart';
 
 /// Écran de lecture AUDIO (DjeliSon). Il pilote [AudioPlayerService] (singleton) :
 /// quitter cet écran n'interrompt PAS la lecture (continue en arrière-plan,

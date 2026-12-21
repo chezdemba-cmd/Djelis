@@ -35,6 +35,9 @@ export async function POST() {
       cache: 'no-store',
     });
     if (!backendRes.ok) {
+      if (backendRes.status !== 401) {
+        return NextResponse.json({ error: 'Auth service unavailable' }, { status: 503 });
+      }
       const res = NextResponse.json({ error: 'Refresh rejected' }, { status: 401 });
       clearCookies(res);
       return res;
@@ -53,7 +56,10 @@ export async function POST() {
     return res;
   }
 
-  const response = NextResponse.json({ access_token: newAccess });
+  const response = NextResponse.json(
+    { access_token: newAccess },
+    { headers: { 'Cache-Control': 'private, no-store' } }
+  );
   const secure = process.env.NODE_ENV === 'production';
   response.cookies.set({
     name: 'accessToken', value: newAccess,

@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/shared/session/SessionContext";
-import { storeAccessToken, clearClientAuth, markSessionActive } from "@/shared/auth/authClient";
 import "@/modules/account/login.css";
 
 export default function LoginPage() {
@@ -62,29 +61,10 @@ export default function LoginPage() {
         throw new Error("Jeton d'accès manquant.");
       }
 
-      // 1. Stockage local
-      storeAccessToken(token);
-      markSessionActive();
-
-      // 2. Initialisation du cookie HttpOnly de session côté Next.js
-      const sessionRes = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, refreshToken }),
-      });
-
-      if (!sessionRes.ok) {
-        throw new Error("Échec de synchronisation de la session.");
-      }
-
-      // 3. Mise à jour de SessionContext
       await login(token, refreshToken);
-
-      // 4. Redirection
       router.push("/browse");
     } catch (err) {
       console.error("Login error:", err);
-      clearClientAuth();
       setErrorMsg(
         err.message?.includes("synchronisation")
           ? "Erreur lors de la création de la session. Réessayez."

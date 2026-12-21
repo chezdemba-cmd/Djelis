@@ -6,25 +6,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'core/config/app_config.dart';
-import 'core/router/app_router.dart';
+import 'app/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/secure_storage_service.dart';
-import 'features/auth/data/repositories/auth_repository.dart';
-import 'features/auth/presentation/bloc/auth_bloc.dart';
-import 'features/auth/presentation/bloc/auth_event.dart';
-import 'features/auth/presentation/bloc/auth_state.dart';
-import 'features/catalog/data/repositories/catalog_repository.dart';
-import 'features/catalog/presentation/bloc/catalog_bloc.dart';
-import 'features/catalog/presentation/bloc/catalog_event.dart';
-import 'features/profile/data/repositories/profile_repository.dart';
-import 'features/profile/presentation/bloc/profile_bloc.dart';
-import 'features/profile/presentation/bloc/profile_event.dart';
-import 'features/subscription/data/repositories/subscription_repository.dart';
-import 'features/subscription/presentation/bloc/subscription_bloc.dart';
-import 'features/downloads/data/download_service.dart';
-import 'features/catalog/data/repositories/download_repository.dart';
-import 'features/downloads/presentation/bloc/download_bloc.dart';
+import 'features/auth/auth.dart';
+import 'features/catalog/catalog.dart';
+import 'features/profile/profile.dart';
+import 'features/subscription/subscription.dart';
+import 'features/downloads/downloads.dart';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -100,8 +90,7 @@ class DjelisApp extends StatelessWidget {
     final catalogRepo = CatalogRepository(api: api);
     final profileRepo = ProfileRepository(api: api, storage: storage);
     final subscriptionRepo = SubscriptionRepository(api: api);
-    final downloadService = DownloadService();
-    final downloadRepo = DownloadRepository(downloadService: downloadService);
+    final downloadRepo = DownloadRepository();
 
     return RepositoryProvider<CatalogRepository>.value(
       value: catalogRepo,

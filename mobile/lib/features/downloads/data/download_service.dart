@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../../catalog/data/models/content_model.dart';
+import 'download_item.dart';
 
 /// Stockage des contenus téléchargés pour la lecture hors connexion.
 ///
@@ -42,7 +42,7 @@ class DownloadService {
   }
 
   Future<String?> downloadFile(
-      String url, String filename, ContentModel content,
+      String url, String filename, DownloadItem content,
       {Function(int, int)? onProgress}) async {
     try {
       final downloadDir = await _downloadDir();
@@ -108,10 +108,10 @@ class DownloadService {
     return file.path;
   }
 
-  Future<List<ContentModel>> getDownloadedContents() async {
+  Future<List<DownloadItem>> getDownloadedContents() async {
     try {
       final downloadDir = await _downloadDir();
-      final contents = <ContentModel>[];
+      final contents = <DownloadItem>[];
 
       for (final entity in downloadDir.listSync()) {
         if (entity is! File || !entity.path.endsWith('_meta.json')) continue;
@@ -119,7 +119,7 @@ class DownloadService {
             .replaceFirst(RegExp(r'_meta\.json$'), '');
         final contentJson = await _readValidMeta(downloadDir, base);
         if (contentJson != null) {
-          contents.add(ContentModel.fromJson(contentJson));
+          contents.add(DownloadItem.fromJson(contentJson));
         }
       }
       return contents;

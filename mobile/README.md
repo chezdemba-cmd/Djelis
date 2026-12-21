@@ -1,17 +1,14 @@
-# djelis_mobile
+# Application Flutter Djeli’S
 
-A new Flutter project.
+Le fichier lib/main.dart assemble les dépôts et les BLoC. Le routeur lib/app/app_router.dart compose les neuf routes. Le réseau, le stockage sécurisé, le thème et la configuration restent dans core.
 
-## Getting Started
+| Entrée de fonctionnalité | Contrat |
+| --- | --- |
+| auth/auth.dart | Compte, connexion et état de session. Le compte utilise la sélection de profil. |
+| profile/profile.dart | Sélection de profil et filtrage jeunesse. |
+| catalog/catalog.dart | Catalogue, détail et écrans de lecture. Utilise auth, profile, downloads et player. |
+| downloads/downloads.dart | Téléchargements, progression et dépôt de fichiers. DownloadItem relit les anciennes clés id, title, type et poster_url. |
+| player/player.dart | Service audio et pistes pour le catalogue. |
+| subscription/subscription.dart | Forfaits, dépôt et état d’abonnement. |
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Lancer `flutter analyze` et `flutter test` avec Flutter 3.47.2. Pour les tests sur une nouvelle copie, utiliser .env.example comme .env. Sous Windows, le lanceur de tests de cette version génère des imports invalides si le chemin contient une apostrophe. Utiliser alors une copie sans apostrophe. Depuis la racine du dépôt, `npm run check:boundaries` contrôle également les imports entre fonctionnalités.

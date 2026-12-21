@@ -14,4 +14,6 @@ Les doubles notifications retournent un acquittement sans nouveau droit. Un stat
 
 Configuration : WAVE_API_KEY, WAVE_WEBHOOK_SECRET, CINETPAY_API_KEY, CINETPAY_SITE_ID, CINETPAY_SECRET. Les secrets ne sont jamais transmis au client. Les clés API doivent autoriser la consultation du paiement. ALLOWED_IPS_* est un filtre supplémentaire optionnel, pas le mécanisme d'authentification principal.
 
-Tests : gateway-verification.spec.ts et payments-security.spec.ts simulent les réponses fournisseurs ; signatures, états intermédiaires, doublons, concurrence et rollback sont couverts. Il reste à exercer les comptes fournisseurs en sandbox et les callbacks concurrents sur PostgreSQL réel. Le contrat CinetPay demeure celui de Checkout v2 déjà utilisé dans le dépôt ; ne pas migrer vers une nouvelle génération d'API sans adapter aussi l'initialisation et les identifiants du compte marchand.
+Les deux parcours, abonnement et location, vérifient les clés et le secret de notification avant de créer un paiement. En production, la simulation explicitement activée bloque l’initialisation. Le client HTTP refuse les redirections des requêtes fournisseur et impose un délai de huit secondes à la création. Seuls les liens de paiement HTTPS sans identifiants sont acceptés.
+
+Les tests unitaires simulent les prestataires, y compris les pannes et les annulations de transaction. `test/payments.e2e-spec.ts` vérifie la concurrence et les refus sur PostgreSQL avec une réponse fournisseur simulée. La validation des comptes marchands Wave et CinetPay Checkout v2 reste nécessaire.

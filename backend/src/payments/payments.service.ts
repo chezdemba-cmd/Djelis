@@ -20,6 +20,26 @@ export class PaymentsService {
     private verification: GatewayVerificationService
   ) {}
 
+  private requireCheckout(gateway: string) {
+    if (process.env.ENABLE_PAYMENT_SIMULATION === "true") {
+      if (process.env.NODE_ENV === "production") {
+        throw new ServiceUnavailableException(
+          "Simulation interdite en production."
+        );
+      }
+      return;
+    }
+    const keys =
+      gateway === "wave"
+        ? ["WAVE_API_KEY", "WAVE_WEBHOOK_SECRET"]
+        : ["CINETPAY_API_KEY", "CINETPAY_SITE_ID", "CINETPAY_SECRET"];
+    if (keys.some((key) => !process.env[key]?.trim())) {
+      throw new ServiceUnavailableException(
+        "Passerelle de paiement indisponible."
+      );
+    }
+  }
+
   async createTransaction(
     userId: string,
     planId: number,
@@ -33,6 +53,7 @@ export class PaymentsService {
       );
     }
 
+    this.requireCheckout(normalizedGateway);
     const plan = await this.prisma.plan.findUnique({ where: { id: planId } });
     if (!plan || !plan.isActive) {
       throw new NotFoundException(
@@ -78,6 +99,7 @@ export class PaymentsService {
       );
     }
 
+    this.requireCheckout(normalizedGateway);
     const content = await this.prisma.content.findFirst({
       where: { id: contentId, isActive: true },
     });
@@ -185,6 +207,8 @@ export class PaymentsService {
       try {
         const res = await fetch("https://api.wave.com/v1/checkout/sessions", {
           method: "POST",
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
           headers: {
             Authorization: `Bearer ${waveApiKey}`,
             "Content-Type": "application/json",
@@ -199,17 +223,19 @@ export class PaymentsService {
         });
 
         if (!res.ok) {
-          const errData = await res.text().catch(() => "");
-          console.error("Wave session creation failed:", res.status, errData);
+          console.error("Wave session creation failed:", res.status);
           throw new ServiceUnavailableException(
             "Échec de l'initialisation du paiement avec Wave."
           );
         }
 
         const waveData = await res.json();
+        const waveLaunchUrl =
+          waveData?.wave_launch_url || waveData?.checkout_url;
         if (
           typeof waveData?.id !== "string" ||
-          !waveData.id.startsWith("cos-")
+          !/^cos-[a-zA-Z0-9_-]+$/.test(waveData.id) ||
+          !this.validCheckoutUrl(waveLaunchUrl)
         ) {
           throw new ServiceUnavailableException(
             "Invalid Wave checkout response."
@@ -224,11 +250,10 @@ export class PaymentsService {
           amount,
           currency,
           gateway: "wave",
-          waveLaunchUrl: waveData.wave_launch_url || waveData.checkout_url,
+          waveLaunchUrl,
         };
       } catch (err: any) {
         if (err instanceof ServiceUnavailableException) throw err;
-        console.error("Wave API error:", err);
         throw new ServiceUnavailableException(
           "Erreur lors de la communication avec Wave."
         );
@@ -257,6 +282,8 @@ export class PaymentsService {
           "https://api-checkout.cinetpay.com/v2/payment",
           {
             method: "POST",
+            redirect: "error",
+            signal: AbortSignal.timeout(8000),
             headers: {
               "Content-Type": "application/json",
             },
@@ -275,12 +302,7 @@ export class PaymentsService {
         );
 
         if (!res.ok) {
-          const errData = await res.text().catch(() => "");
-          console.error(
-            "CinetPay payment initiation failed:",
-            res.status,
-            errData
-          );
+          console.error("CinetPay payment initiation failed:", res.status);
           throw new ServiceUnavailableException(
             "Échec de l'initialisation du paiement avec CinetPay."
           );
@@ -288,9 +310,9 @@ export class PaymentsService {
 
         const cinetData = await res.json();
         const paymentUrl = cinetData?.data?.payment_url;
-        if (!paymentUrl) {
+        if (!this.validCheckoutUrl(paymentUrl)) {
           throw new ServiceUnavailableException(
-            cinetData?.description || "Lien de paiement CinetPay indisponible."
+            "Lien de paiement CinetPay indisponible."
           );
         }
 
@@ -303,7 +325,6 @@ export class PaymentsService {
         };
       } catch (err: any) {
         if (err instanceof ServiceUnavailableException) throw err;
-        console.error("CinetPay API error:", err);
         throw new ServiceUnavailableException(
           "Erreur lors de la communication avec CinetPay."
         );
@@ -313,6 +334,16 @@ export class PaymentsService {
     throw new BadRequestException(
       "Passerelle de paiement non prise en charge."
     );
+  }
+
+  private validCheckoutUrl(value: unknown): boolean {
+    if (typeof value !== "string") return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && !url.username && !url.password;
+    } catch {
+      return false;
+    }
   }
 
   /** Authenticate, verify with the provider, then atomically consume the payment. */

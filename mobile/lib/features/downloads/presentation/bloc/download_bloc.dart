@@ -1,7 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'download_event.dart';
 import 'download_state.dart';
-import '../../../catalog/data/repositories/download_repository.dart';
+import '../../data/download_repository.dart';
 
 class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
   final DownloadRepository repository;

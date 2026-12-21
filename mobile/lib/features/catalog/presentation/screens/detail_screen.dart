@@ -5,9 +5,7 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../data/models/content_model.dart';
 import '../../data/repositories/catalog_repository.dart';
-import '../../../downloads/presentation/bloc/download_bloc.dart';
-import '../../../downloads/presentation/bloc/download_event.dart';
-import '../../../downloads/presentation/bloc/download_state.dart';
+import '../../../downloads/downloads.dart';
 
 class DetailScreen extends StatefulWidget {
   final String contentId;
@@ -394,7 +392,7 @@ class _DownloadButtonState extends State<DownloadButton> {
           );
       if (!mounted) return;
 
-      final content = ContentModel(
+      final content = DownloadItem(
         id: widget.contentId,
         title: '${widget.contentId} - Ep ${widget.episodeNumber}',
         type: 'video',

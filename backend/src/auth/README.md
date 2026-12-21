@@ -1,6 +1,10 @@
 ﻿# Authentification
 
+Les autres modules importent AuthModule et les symboles exposés par auth/access pour appliquer JwtAuthGuard, RolesGuard et Roles. Le serveur vérifie le compte en base. Les tests d’intégration couvrent le changement de rôle et la suspension avec un jeton déjà émis.
+
 Entrée Nest : AuthModule ; contrôleur : /api/v1/auth. Dépendances : Prisma, JwtService, notifications e-mail/SMS et throttler.
+
+Si Redis devient indisponible, le garde applique les quotas par instance. La connexion accepte dix tentatives par minute et la demande de code trois par tranche de cinq minutes. Le dépassement renvoie HTTP 429. Voir [les limites du mode local](../../REDIS.md#limitation-des-requêtes).
 
 Les demandes de récupération passent par `POST /api/v1/auth/forgot-password` avec `email`. Le serveur répond 400 aux corps invalides, 429 en cas de dépassement et 503 si la configuration d’envoi manque. Pour une requête valide, la réponse reste identique quel que soit le compte. Seule une correspondance active et unique déclenche l’envoi à l’adresse enregistrée. Un refus du prestataire invalide le lien concerné.
 

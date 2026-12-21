@@ -32,25 +32,13 @@ définir sur le projet backend :
 REDIS_URL=rediss://default:xxxxx@xxxx.upstash.io:6379
 ```
 
-## Rate-limiting (`@nestjs/throttler` v6)
+## Limitation des requêtes
 
-```bash
-npm i ioredis @nest-lab/throttler-storage-redis
-```
+`app.module.ts` utilise `RedisThrottlerStorage` avec ioredis lorsque `REDIS_URL` est définie. Le délai maximal par commande est de 1,5 seconde. Les commandes émises hors connexion ne sont pas mises en attente.
 
-`app.module.ts` :
+Si une commande échoue, chaque processus applique les mêmes quotas dans une table locale limitée à 10 000 clés. Les clés expirées sont purgées à la demande, au plus une fois par seconde. À saturation, une nouvelle clé reçoit HTTP 429 avec un délai de réessai d’une seconde. Les blocages actifs restent en place.
 
-```ts
-import { ThrottlerStorageRedisService } from "@nest-lab/throttler-storage-redis";
-import Redis from "ioredis";
-
-ThrottlerModule.forRoot({
-  throttlers: [{ ttl: 60000, limit: 100 }],
-  storage: process.env.REDIS_URL
-    ? new ThrottlerStorageRedisService(new Redis(process.env.REDIS_URL))
-    : undefined, // fallback mémoire si REDIS_URL absent
-}),
-```
+Surveiller le message « Redis indisponible, limitation locale par instance. » Il est émis au maximum une fois par minute et par processus. La requête suivante tente de nouveau Redis. Les compteurs de secours ne sont ni partagés entre instances ni transférés à Redis lors de la reprise.
 
 ## Cache (`@nestjs/cache-manager` v3 + `cache-manager` v7, API Keyv)
 

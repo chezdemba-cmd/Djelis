@@ -13,7 +13,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import { PaymentsService } from "./payments.service";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { JwtAuthGuard } from "../auth/access";
 
 @Controller(["payment", "payments"])
 export class PaymentsController {

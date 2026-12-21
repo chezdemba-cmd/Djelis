@@ -6,4 +6,6 @@ Les deux interfaces de connexion par e-mail ouvrent `/forgot-password`. La répo
 
 Entrée UI : index.js. Entrée données : data.js (deleteMyAccount). Les routes Next composent les pages.
 
+Les pages et la modale appellent une seule fois `login(token, refreshToken)` de `useSession()`. Le contexte attend la validation par `/api/auth/login` avant de publier le rôle. Le jeton d’accès reste en mémoire et les cookies HttpOnly persistent. Le renouvellement est commun aux appels concurrents de l’onglet. Depuis la racine, lancer `node --test web-app/test/auth-client.test.mjs` pour contrôler ce comportement.
+
 Accès : /auth, /profiles, /users/me et adaptateurs /api/auth. Dépendances : shared/session, shared/auth et shared/config. Aucun import du catalogue. La session est transversale car consommée par tous les domaines. Le backend contrôle la propriété des profils et du compte.

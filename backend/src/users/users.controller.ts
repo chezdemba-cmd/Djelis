@@ -6,7 +6,7 @@ import {
   Req,
   UseGuards,
 } from "@nestjs/common";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { JwtAuthGuard } from "../auth/access";
 import { UsersService } from "./users.service";
 
 @Controller("users")

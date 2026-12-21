@@ -11,7 +11,7 @@ import {
   HttpException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { JwtAuthGuard } from "../auth/access";
 import { stripMediaRefs } from "./media-sanitizer";
 import { needsToken, volumePlayback } from "./volume-media";
 import { trustedCountry } from "./trusted-country";

@@ -6,7 +6,6 @@ import { PlansModal } from "@/modules/account";
 import MobileDrawer from "@/app/components/MobileDrawer";
 import BottomNav from "@/app/components/BottomNav";
 import { useSession } from "@/shared/session/SessionContext";
-import { readAccessToken } from "@/shared/auth/authClient";
 import { usePathname, useRouter } from "next/navigation";
 
 export default function LayoutClient({ children }) {
@@ -15,7 +14,7 @@ export default function LayoutClient({ children }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const contentRef = useRef(null);
-  const { isLoading, login } = useSession();
+  const { isLoading } = useSession();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -66,17 +65,7 @@ export default function LayoutClient({ children }) {
           isOpen={isPlansOpen} 
           initialMode={plansModalMode}
           onClose={() => setIsPlansOpen(false)} 
-          onComplete={async (data) => {
-            if (data && data.access_token) {
-              await login(data.access_token, data.refresh_token);
-            } else {
-              // Repli : PlansModal a déjà posé les cookies, on resynchronise l'état.
-              const token = readAccessToken();
-              if (token) await login(token);
-            }
-            setIsPlansOpen(false);
-            router.push('/browse');
-          }}
+          onComplete={() => router.push('/browse')}
         />
       </div>
     </div>

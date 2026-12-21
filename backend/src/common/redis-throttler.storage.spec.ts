@@ -105,24 +105,67 @@ describe("RedisThrottlerStorage", () => {
     expect(b.totalHits).toBe(1);
   });
 
-  it("fail-open si Redis est injoignable : la requête est autorisée, pas d'erreur propagée", async () => {
-    const brokenRedis = {
-      pttl: async () => {
-        throw new Error("Connection is closed.");
-      },
-      incr: async () => {
-        throw new Error("Connection is closed.");
-      },
-      pexpire: async () => {
-        throw new Error("Connection is closed.");
-      },
-      set: async () => {
-        throw new Error("Connection is closed.");
-      },
-    };
-    const brokenStorage = new RedisThrottlerStorage(brokenRedis as any);
+  describe("pendant une panne Redis", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(redis, "pttl").mockRejectedValue(new Error("offline"));
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
 
-    const result = await brokenStorage.increment("ip5", 60000, 3, 0, "def");
-    expect(result.isBlocked).toBe(false);
+    it("respecte les limites par clé et par règle, même en parallèle", async () => {
+      const hit = (key = "ip", name = "login") =>
+        storage.increment(key, 5000, 2, 0, name);
+      const results = await Promise.all([hit(), hit(), hit()]);
+      expect(results.map((r) => r.isBlocked)).toEqual([false, false, true]);
+      expect((await hit("other")).totalHits).toBe(1);
+      expect((await hit("ip", "otp")).totalHits).toBe(1);
+      jest.advanceTimersByTime(4500);
+      expect((await hit()).timeToBlockExpire).toBe(1);
+      jest.advanceTimersByTime(500);
+      expect((await hit()).isBlocked).toBe(false);
+    });
+
+    it("conserve un blocage plus long que la fenêtre, sans le prolonger", async () => {
+      const hit = () => storage.increment("ip", 1000, 1, 3000, "otp");
+      await hit();
+      expect((await hit()).timeToBlockExpire).toBe(3);
+      jest.advanceTimersByTime(2000);
+      expect((await hit()).timeToBlockExpire).toBe(1);
+      jest.advanceTimersByTime(1000);
+      expect((await hit()).totalHits).toBe(1);
+    });
+
+    it("refuse les nouvelles clés à saturation et libère les clés expirées", async () => {
+      const small = new RedisThrottlerStorage(redis as any, 1);
+      const hit = (ip: string) => small.increment(ip, 1000, 1, 0, "otp");
+      await hit("a");
+      expect((await hit("b")).isBlocked).toBe(true);
+      expect((await hit("a")).isBlocked).toBe(true);
+      jest.advanceTimersByTime(1000);
+      expect((await hit("b")).isBlocked).toBe(false);
+    });
+
+    it("reprend le compteur partagé dès le retour de Redis", async () => {
+      await storage.increment("ip", 1000, 1, 0, "otp");
+      jest.restoreAllMocks();
+      expect((await storage.increment("ip", 1000, 1, 0, "otp")).totalHits).toBe(
+        1
+      );
+      expect((await storage.increment("ip", 1000, 1, 0, "otp")).isBlocked).toBe(
+        true
+      );
+    });
+  });
+
+  it("répare le TTL si Redis a perdu la commande d’expiration", async () => {
+    jest.spyOn(redis, "pexpire").mockRejectedValueOnce(new Error("offline"));
+    await storage.increment("ip", 1000, 5, 0, "login");
+    await storage.increment("ip", 1000, 5, 0, "login");
+    redis.now += 1100;
+    expect((await storage.increment("ip", 1000, 5, 0, "login")).totalHits).toBe(
+      1
+    );
   });
 });

@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import '../../../catalog/data/models/content_model.dart';
+import '../../data/download_item.dart';
 
 abstract class DownloadState extends Equatable {
   const DownloadState();
@@ -13,7 +13,7 @@ class DownloadInitial extends DownloadState {}
 class DownloadLoading extends DownloadState {}
 
 class DownloadsLoaded extends DownloadState {
-  final List<ContentModel> downloads;
+  final List<DownloadItem> downloads;
 
   const DownloadsLoaded(this.downloads);
 

@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import '../../../catalog/data/models/content_model.dart';
+import '../../data/download_item.dart';
 
 abstract class DownloadEvent extends Equatable {
   const DownloadEvent();
@@ -9,7 +9,7 @@ abstract class DownloadEvent extends Equatable {
 }
 
 class StartDownload extends DownloadEvent {
-  final ContentModel content;
+  final DownloadItem content;
   final String url;
 
   const StartDownload({required this.content, required this.url});

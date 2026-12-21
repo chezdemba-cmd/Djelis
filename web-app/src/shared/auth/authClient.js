@@ -1,17 +1,9 @@
 "use client";
 
-/**
- * Auth client web.
- *
- * - Le *refresh token* n'est jamais exposé au JavaScript : il vit uniquement
- *   dans un cookie HttpOnly posé par les routes /api/auth/*.
- * - L'*access token* (courte durée, 15 min) reste en localStorage pour les
- *   appels directs à l'API NestJS, mais il est renouvelé automatiquement via
- *   /api/auth/refresh (qui lit le cookie HttpOnly) quand il est expiré ou
- *   qu'une requête renvoie 401.
- */
-
-const ACCESS_KEY = "accessToken";
+// Les appels directs à Nest utilisent un jeton en mémoire dans cet onglet.
+// Seuls les cookies HttpOnly de /api/auth persistent après un rechargement.
+let accessToken = null;
+let sessionVersion = 0;
 const SKEW_MS = 60_000; // marge avant expiration pour déclencher un refresh
 const NEGATIVE_TTL_MS = 30_000; // pas de nouvel essai de refresh pendant ce délai
 
@@ -32,12 +24,7 @@ function jwtExpiryMs(token) {
   return typeof exp === "number" ? exp * 1000 : 0;
 }
 
-/**
- * Rôle porté par l'access token courant (ex. "ADMIN", "SUPERADMIN"),
- * ou `null` si absent/non connecté. Le rôle vient du payload signé par le
- * backend (`{ sub, role }`, voir auth.service.ts) : il ne peut pas être
- * falsifié côté client, seulement lu.
- */
+// Indication pour la navigation uniquement. Nest contrôle les permissions.
 export function currentUserRole() {
   const token = readAccessToken();
   if (!token) return null;
@@ -45,45 +32,66 @@ export function currentUserRole() {
 }
 
 export function readAccessToken() {
-  if (typeof window === "undefined") return null;
+  return typeof window === "undefined" ? null : accessToken;
+}
+
+export function removeLegacyTokens() {
   try {
-    return localStorage.getItem(ACCESS_KEY);
+    window.localStorage.removeItem("accessToken");
+    window.localStorage.removeItem("jwt_token");
   } catch {
-    return null;
+    // Le navigateur peut interdire l'accès au stockage.
   }
 }
 
-export function storeAccessToken(token) {
-  if (token) noSessionUntil = 0; // un token frais => session active
-  try {
-    if (token) localStorage.setItem(ACCESS_KEY, token);
-    else localStorage.removeItem(ACCESS_KEY);
-  } catch {
-    /* stockage indisponible : on continue sans persistance */
-  }
-}
-
-export function clearClientAuth() {
-  noSessionUntil = Date.now() + NEGATIVE_TTL_MS;
-  try {
-    localStorage.removeItem(ACCESS_KEY);
-    localStorage.removeItem("jwt_token"); // ancienne clé éventuelle
-  } catch {
-    /* ignore */
-  }
-}
-
-/** À appeler après un login réussi pour lever le cache négatif. */
-export function markSessionActive() {
+function storeAccessToken(token) {
+  if (typeof window === "undefined") return;
+  accessToken = token;
   noSessionUntil = 0;
 }
 
-async function performRefresh() {
+export function clearClientAuth({ allowRefresh = false } = {}) {
+  sessionVersion++;
+  accessToken = null;
+  noSessionUntil = allowRefresh ? 0 : Date.now() + NEGATIVE_TTL_MS;
+  removeLegacyTokens();
+}
+
+// Le serveur consomme chaque cookie de renouvellement une seule fois.
+function withSessionLock(action) {
+  return globalThis.navigator?.locks
+    ? navigator.locks.request("djelis-auth", action)
+    : action();
+}
+
+export async function openSession(token, refreshToken) {
+  const version = ++sessionVersion;
+  await withSessionLock(async () => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, refreshToken }),
+    });
+    if (!res.ok || sessionVersion !== version) {
+      throw new Error("Échec de synchronisation de la session.");
+    }
+    storeAccessToken(token);
+  });
+}
+
+export function closeSession() {
+  clearClientAuth();
+  return withSessionLock(() => fetch("/api/auth/logout", { method: "POST" }));
+}
+
+async function performRefresh(version) {
+  if (sessionVersion !== version) return null;
   try {
     const res = await fetch("/api/auth/refresh", {
       method: "POST",
       cache: "no-store",
     });
+    if (sessionVersion !== version) return null;
     if (res.status === 401) {
       // Pas de session : on évite de retenter à chaque appel pendant un moment.
       clearClientAuth();
@@ -94,6 +102,7 @@ async function performRefresh() {
       return null;
     }
     const data = await res.json().catch(() => ({}));
+    if (sessionVersion !== version) return null;
     if (data && data.access_token) {
       storeAccessToken(data.access_token);
       return data.access_token;
@@ -109,7 +118,8 @@ async function performRefresh() {
 export function refreshSession() {
   if (Date.now() < noSessionUntil) return Promise.resolve(null);
   if (!refreshInFlight) {
-    refreshInFlight = performRefresh().finally(() => {
+    const version = sessionVersion;
+    refreshInFlight = withSessionLock(() => performRefresh(version)).finally(() => {
       refreshInFlight = null;
     });
   }

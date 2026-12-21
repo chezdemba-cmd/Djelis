@@ -1,8 +1,11 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { refreshSession, clearClientAuth, markSessionActive, currentUserRole } from '@/shared/auth/authClient';
+import {
+  refreshSession, clearClientAuth, openSession, closeSession,
+  currentUserRole, removeLegacyTokens, getAccessToken,
+} from '@/shared/auth/authClient';
 
 const SessionContext = createContext();
 
@@ -21,33 +24,31 @@ export function SessionProvider({ children }) {
   });
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+  const sessionChanges = useRef(0);
+  const channel = useRef(null);
 
   useEffect(() => {
+    removeLegacyTokens();
     let cancelled = false;
 
-    const isLoggedIn = async () => {
-      const res = await fetch('/api/auth/me', { cache: 'no-store' });
-      return res.ok;
-    };
-
     const checkAuth = async () => {
+      const version = sessionChanges.current;
+      const stale = () => cancelled || sessionChanges.current !== version;
       try {
-        let ok = await isLoggedIn();
-        if (!ok) {
-          // L'access token a peut-être expiré : on tente un renouvellement
-          // via le cookie HttpOnly, puis on revérifie.
-          const refreshed = await refreshSession();
-          if (refreshed) ok = await isLoggedIn();
-        }
-        if (cancelled) return;
-        setIsAuthenticated(ok);
-        setIsAdmin(ok ? ADMIN_ROLES.includes(currentUserRole()) : false);
-        if (!ok) {
+        const check = () => fetch('/api/auth/me', { cache: 'no-store' });
+        let res = await check();
+        if (stale()) return;
+        if (res.status === 401 && await refreshSession()) res = await check();
+        const session = res.ok ? await res.json() : null;
+        if (stale()) return;
+        setIsAuthenticated(Boolean(session?.authenticated));
+        setIsAdmin(Boolean(session?.authenticated && ADMIN_ROLES.includes(session.role)));
+        if (res.status === 401) {
           setCurrentProfile(null);
           clearClientAuth();
         }
       } catch {
-        if (!cancelled) setIsAuthenticated(false);
+        if (!stale()) setIsAuthenticated(false);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -55,40 +56,47 @@ export function SessionProvider({ children }) {
 
     checkAuth();
 
+    // Informer les autres onglets d'un changement de compte sans partager de jeton.
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel.current = new BroadcastChannel('djelis-session');
+      channel.current.onmessage = ({ data }) => {
+        sessionChanges.current++;
+        clearClientAuth({ allowRefresh: data === 'login' });
+        setCurrentProfile(null);
+        setIsAdmin(false);
+        setIsAuthenticated(false);
+        if (data === 'login') checkAuth();
+      };
+    }
+
     // Renouvellement opportuniste quand l'onglet redevient visible.
     const onVisible = () => {
-      if (document.visibilityState === 'visible') refreshSession();
+      if (document.visibilityState === 'visible') getAccessToken();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      channel.current?.close();
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 
   const login = async (token, refreshToken) => {
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, refreshToken }),
-      });
-      if (res.ok) {
-        markSessionActive();
-        setIsAuthenticated(true);
-        setIsAdmin(ADMIN_ROLES.includes(currentUserRole()));
-      }
-    } catch (e) {
-      console.error(e);
-    }
+    sessionChanges.current++;
+    await openSession(token, refreshToken);
+    channel.current?.postMessage('login');
+    setIsAuthenticated(true);
+    setIsAdmin(ADMIN_ROLES.includes(currentUserRole()));
   };
 
   const logout = async () => {
+    sessionChanges.current++;
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await closeSession();
     } catch (e) {
       console.error(e);
     } finally {
+      channel.current?.postMessage('logout');
       setIsAuthenticated(false);
       setIsAdmin(false);
       setCurrentProfile(null);
@@ -97,7 +105,6 @@ export function SessionProvider({ children }) {
       } catch {
         /* ignore */
       }
-      clearClientAuth();
       router.push('/');
     }
   };

@@ -1,5 +1,24 @@
 # Djeli’S sur Hostinger — audit du 17 décembre 2026
 
+## Restauration et contrôle du 21 décembre 2026
+
+La sauvegarde PostgreSQL du 18 décembre a été restaurée avec `pg_restore` dans une instance 17.9 temporaire, protégée par mot de passe et limitée à la boucle locale. L’archive vient de PostgreSQL 17.12. La restauration transactionnelle a recréé les 19 tables et les 12 fiches du jour de la copie. Aucune contrainte non validée n’a été relevée. Les propriétaires et autorisations d’origine étaient exclus. Cet essai ne valide donc pas les rôles de production. Les onze clés de l’index du volume restauré correspondent à des références de la base et désignent six fichiers vérifiés par empreinte. Les deux archives ne constituent pas un instantané simultané.
+
+Le 21 décembre, les contrôles publics ont trouvé huit titres DjeliSon et aucune des deux démos. Les cinq pochettes et les sept réponses YouTube oEmbed ont renvoyé 200. Une réponse oEmbed ne vérifie pas la lecture sur téléphone. La base a répondu à la sonde de santé. Les profils et le tableau de bord ont refusé les demandes anonymes (401). Les fichiers robots et sitemap répondent 200.
+
+### Copies Windows
+
+Quatre archives PostgreSQL et une archive des médias datant des 17 et 18 décembre ont été copiées sous `~/Sauvegardes-DjeliS`. Le script chiffre avec DPAPI pour le profil Windows courant, relit la copie et compare les empreintes après déchiffrement. Il ne supprime pas les originaux de Téléchargements. Préserver le profil et les moyens de récupération Windows.
+
+Depuis la racine du dépôt, effectuer une nouvelle copie des archives Coolify déjà téléchargées, puis si nécessaire restaurer dans un nouveau dossier privé avec le même compte Windows.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\backup-djelis.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\backup-djelis.ps1 -RestoreTo "$HOME\Restauration-DjeliS"
+```
+
+Le script ne télécharge rien sur le VPS. Aucun transfert automatique vers le PC ou vers un service tiers n’est confirmé. Contrôler les nouvelles archives et le premier point hebdomadaire Hostinger annoncé pour le 23 décembre.
+
 ## Protection hors VPS vérifiée le 18 décembre 2026
 
 Le [panneau Hostinger du VPS](https://hpanel.hostinger.com/vps/2282635/backups) indique une fréquence **hebdomadaire** active. Aucune sauvegarde complète du serveur n’était encore disponible. La première est annoncée pour le **23 décembre 2026**. Vérifier après ce premier cycle qu’un point de restauration daté apparaît dans « Instantanés et sauvegardes ». Aucun achat, changement de forfait ni lancement de restauration.

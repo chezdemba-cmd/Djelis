@@ -8,9 +8,8 @@ import 'package:audio_session/audio_session.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../bloc/catalog_bloc.dart';
 import '../bloc/catalog_event.dart';
-import '../../data/repositories/download_repository.dart';
-import '../../../profile/presentation/bloc/profile_bloc.dart';
-import '../../../profile/presentation/bloc/profile_state.dart';
+import '../../../downloads/downloads.dart';
+import '../../../profile/profile.dart';
 
 // ─── Quality model ────────────────────────────────────────────────────────────
 

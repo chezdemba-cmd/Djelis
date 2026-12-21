@@ -12,9 +12,7 @@ import {
 import { AdminService } from "./admin.service";
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Cache } from "cache-manager";
-import { JwtAuthGuard } from "../auth/jwt-auth.guard";
-import { RolesGuard } from "../auth/roles.guard";
-import { Roles } from "../auth/roles.decorator";
+import { JwtAuthGuard, RolesGuard, Roles } from "../auth/access";
 import { SignUploadDto } from "./dto/sign-upload.dto";
 import { CreateContentDto } from "./dto/create-content.dto";
 
