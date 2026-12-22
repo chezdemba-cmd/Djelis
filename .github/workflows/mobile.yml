@@ -121,18 +121,31 @@ jobs:
           export PATH="$(dirname "$cli"):$ANDROID_HOME/platform-tools:$JAVA_HOME/bin:$PATH"
           command -v sdkmanager avdmanager
           sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd --name DjelisCI --package "system-images;android-35;google_apis;x86_64"
+          # Donner au gestionnaire et à l'émulateur le même répertoire, quelle
+          # que soit la version des outils Android installée sur le runner.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd="$ANDROID_AVD_HOME/DjelisCI.avd"
+          echo no | avdmanager create avd -n DjelisCI -p "$avd" -k "system-images;android-35;google_apis;x86_64"
+          test -s "$avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/DjelisCI.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd" > "$ANDROID_AVD_HOME/DjelisCI.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx DjelisCI
           if [[ ! -w /dev/kvm ]]; then
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod g+rw /dev/kvm
           fi
-          "$ANDROID_HOME/emulator/emulator" -avd DjelisCI -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd DjelisCI -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
           trap 'adb emu kill || true' EXIT
           timeout 150 adb wait-for-device || { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
-          for n in {1..60}; do
+          for n in {1..90}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
           done
+          adb shell getprop sys.boot_completed | grep -q 1 || { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
           adb shell input keyevent 82
           adb install build/app/outputs/flutter-apk/app-x86_64-release.apk
           adb shell am start -W -n com.djelis.app/.MainActivity
@@ -143,7 +156,7 @@ jobs:
             if grep -Fq 'Se connecter' "$RUNNER_TEMP/screen.xml"; then break; fi
           done
           adb exec-out screencap -p > Android.png
-          adb shell pidof com.djelis.app
+          adb shell pidof com.djelis.app || { adb logcat -b crash -d -t 40; exit 1; }
           grep -Fq 'Se connecter' "$RUNNER_TEMP/screen.xml"
       - uses: actions/upload-artifact@v7
         if: always()
