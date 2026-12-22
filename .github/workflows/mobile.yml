@@ -22,7 +22,8 @@ env:
 
 jobs:
   ios:
-    runs-on: macos-26
+    # Une relance bascule sur Apple Silicon si le parc Intel est saturé.
+    runs-on: ${{ github.run_attempt == '1' && 'macos-26-intel' || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +33,7 @@ jobs:
         with:
           flutter-version: '3.47.2'
           channel: stable
-          architecture: arm64
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
           cache: true
       - name: Préparer les dépendances iOS
         run: |

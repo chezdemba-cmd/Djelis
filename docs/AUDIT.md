@@ -14,7 +14,7 @@ Les polices locales corrigent les icônes illisibles sans Google Fonts. La navig
 
 Dans Chromium, un serveur local de test permet de vérifier inscription, connexion, profils, récupération du compte, déconnexion entre onglets, accès administrateur, refus d’accès, filtres jeunesse, favoris et ouverture du lecteur. Les vidéos YouTube et les réponses de l’API sont simulées dans ce test. Les titres éditoriaux du catalogue peuvent différer des titres YouTube. Vérifier en particulier « Kisto Dem - tchetchekoule » et « Djeli » avant une campagne de promotion.
 
-L’analyse Flutter et les 24 tests passent sous Windows. Les nouveaux cas couvrent le renouvellement des jetons, la sélection du titre autorisé dans DjeliSon et le formulaire de connexion et d’inscription en 320 et 1024 pixels. La version précédente a affiché la connexion sur l’émulateur Android 15 et les simulateurs iPhone et iPad. Chaque modification mobile relance les contrôles décrits dans [le guide mobile](../mobile/README.md). Les essais sur appareils physiques restent à faire.
+L’analyse Flutter et les 25 tests passent sous Windows. Ils couvrent le renouvellement des jetons, la sélection du titre autorisé dans DjeliSon et le formulaire de connexion et d’inscription en 320 et 1024 pixels. Un compte fictif permet de vérifier la connexion, la sélection du profil Jeunesse, le filtrage des titres et la déconnexion avec la police Outfit livrée. L’écran de connexion a été observé sur Android 15, iPhone et iPad en environnement virtuel. Voir [le guide mobile](../mobile/README.md). Les essais sur appareils physiques restent à faire.
 
 ## Vérifications du 21 décembre 2026
 

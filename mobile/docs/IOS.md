@@ -4,6 +4,8 @@ Le projet `ios/Runner.xcworkspace` cible iOS 15 et les versions suivantes. L’i
 
 ## Vérifier depuis Windows
 
+Le premier essai utilise un Mac Intel hébergé. En cas de manque de capacité, relancer uniquement le job iOS depuis GitHub Actions pour utiliser un Mac Apple Silicon. Le SDK Flutter est choisi selon le processeur du Mac. Dans les deux cas, la compilation pour appareil cible les appareils Apple.
+
 Dans GitHub Actions, lancer **Android et iOS**. Ce contrôle se lance aussi après un changement mobile sur `main`. Il compile une version pour appareil sans signature, puis une version de développement pour les simulateurs. Il vérifie le processus après 15 secondes sur chaque format et conserve deux captures pendant sept jours. Vérifier visuellement l’écran de connexion dans `demarrage-ios`. Aucune session privée n’est utilisée.
 
 ## Reproduire sur macOS
