@@ -176,7 +176,7 @@
 .footer a:hover { color: white; text-decoration: underline; }
 
 @media (min-width: 761px) and (max-width: 1170px) {
-  .art { width: 82%; }
+  .art { width: 82%; max-height: 61vw; }
   .art img { height: auto !important; top: -21vw !important; }
   .art::after { background: linear-gradient(90deg, var(--night), transparent 72%), linear-gradient(0deg, var(--night), transparent 33%, transparent 68%, var(--night)); }
 }

@@ -179,13 +179,12 @@ export default function HeroCarousel({
       <style jsx>{`
         .hero-carousel-container {
           position: relative;
-          height: 75vh;
-          min-height: 480px;
-          max-height: 720px;
+          min-height: clamp(365px, 51vh, 550px);
           width: 100%;
           display: flex;
           align-items: center;
-          padding: 0 4%;
+          padding: 34px max(86px, 7%) 48px;
+          border-radius: 18px;
           color: #ffffff;
           overflow: hidden;
           background: #0e0e12;
@@ -195,7 +194,7 @@ export default function HeroCarousel({
           position: absolute;
           inset: 0;
           background-size: cover;
-          background-position: center 25%;
+          background-position: center;
           opacity: 0;
           transform: scale(1.04);
           transition: opacity 0.8s ease-in-out, transform 8s cubic-bezier(0.25, 1, 0.5, 1);
@@ -247,7 +246,8 @@ export default function HeroCarousel({
         .hero-carousel-content {
           position: relative;
           z-index: 10;
-          max-width: 650px;
+          max-width: min(100%, 650px);
+          overflow-wrap: anywhere;
           animation: heroFadeSlide 0.5s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
@@ -456,9 +456,8 @@ export default function HeroCarousel({
 
         @media (max-width: 768px) {
           .hero-carousel-container {
-            height: 56vh;
-            min-height: 380px;
-            padding: 0 20px;
+            min-height: clamp(300px, 48vw, 380px);
+            padding: 22px 20px;
             align-items: flex-end;
             padding-bottom: 36px;
           }
@@ -490,9 +489,8 @@ export default function HeroCarousel({
 
         @media (max-width: 480px) {
           .hero-carousel-container {
-            height: 50vh;
-            min-height: 340px;
-            padding: 0 16px;
+            min-height: clamp(245px, 73vw, 340px);
+            padding: 18px 16px;
             padding-bottom: 32px;
           }
           .hero-carousel-badge-row {

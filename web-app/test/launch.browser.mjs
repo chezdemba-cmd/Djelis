@@ -106,6 +106,12 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await page.locator("button[type=submit]").click();
   await button("Principal").click();
   await nav("djelison");
+  await button("Lire Test Musique").waitFor();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const prev = await page.locator(".carousel-nav-btn.prev").boundingBox();
+  const title = await page.locator(".hero-carousel-title").boundingBox();
+  assert.ok(prev.x + prev.width < title.x, "La flèche doit laisser le titre lisible");
+  await page.setViewportSize({ width: 390, height: 844 });
   await checkClip();
   await button("Ajouter aux favoris · Test Musique").click();
   await button("Retirer des favoris · Test Musique").waitFor();
