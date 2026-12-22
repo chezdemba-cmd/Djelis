@@ -17,12 +17,13 @@ export default function LayoutClient({ children }) {
   const { isLoading } = useSession();
   const router = useRouter();
   const pathname = usePathname();
+  const djelison = pathname === "/djelison" || pathname.startsWith("/djelison/");
   const accountPage = ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname);
 
   useEffect(() => {
     // L’onglet sélectionné doit rester visible en arrivant d’une page défilée.
-    if (pathname === "/djelison" && contentRef.current) contentRef.current.scrollTop = 0;
-  }, [pathname]);
+    if (djelison && contentRef.current) contentRef.current.scrollTop = 0;
+  }, [pathname, djelison]);
 
   // Le contenu défile dans .app-content (pas la fenêtre) : le listener doit
   // être posé sur ce conteneur pour que le header devienne opaque au scroll.
@@ -35,7 +36,7 @@ export default function LayoutClient({ children }) {
     return () => el.removeEventListener("scroll", onScroll);
   }, [isLoading]);
 
-  if (isLoading && !accountPage && !["/", "/privacy", "/terms", "/delete-account"].includes(pathname)) {
+  if (isLoading && !accountPage && !djelison && !["/", "/privacy", "/terms", "/delete-account"].includes(pathname)) {
     return <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chargement...</div>;
   }
 

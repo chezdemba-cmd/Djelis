@@ -2,7 +2,7 @@
 
 Les favoris importent stripMediaRefs par catalog/public. Les contrôleurs de lecture dépendent de AuthModule. Les tests PostgreSQL exercent la détection du pays et la validité des locations via le point d’entrée HTTP.
 
-`catalog/public` exporte la liste `djelisonSections`, la validation `selectedGenre` et la lecture `classifyAudio`. Les genres préfixés par `djelison-` identifient le couple rubrique et catégorie. La lecture des genres historiques ne modifie aucune fiche. `GET /catalog/home` expose les choix dans `djelison.sections` et `GET /catalogue/contents?type=audio` dans `sections`. Les titres audio exposent `section` et `subcategory`.
+`catalog/public` exporte la liste `djelisonSections`, la validation `selectedGenre` et la lecture `classifyAudio`. Les genres préfixés par `djelison-` identifient le couple rubrique et catégorie. La lecture des genres historiques ne modifie aucune fiche. `GET /catalog/home` expose les choix dans `djelison.sections` et `GET /catalogue/contents?type=audio` dans `sections`. Les titres audio exposent `section` et `subcategory`. Les fiches de `/catalog/contents` exposent aussi `slug`, `artist` et `published_at` pour les pages publiques du web.
 
 Le module Nest `CatalogModule` expose le catalogue sous `/api/v1/catalog` (alias `/catalogue`), la signature et la progression sous `/api/v1/stream` et les fichiers du volume sous `/api/v1/media`. Il utilise Prisma et l’authentification de l’API. Supabase reste pris en charge pour les références non migrées lorsque le service est configuré.
 

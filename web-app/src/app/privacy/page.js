@@ -2,6 +2,7 @@ import Link from "next/link";
 import LegalPage from "@/app/components/LegalPage";
 
 export const metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Politique de Confidentialité | Djeli'S",
   description:
     "Données utilisées par Djeli'S sur le web et sur mobile, gestion du compte et demandes de suppression.",

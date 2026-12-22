@@ -1,0 +1,18 @@
+.page { max-width: 1240px; margin: 0 auto; padding: clamp(14px, 2.5vw, 42px) clamp(4px, 2vw, 30px) 28px; }
+.page h1 { font-size: clamp(29px, 4vw, 46px); line-height: 1.15; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.page h2 { font-size: clamp(21px, 2.2vw, 28px); font-weight: 650; margin: 40px 0 18px; }
+.intro { color: #d7d6d3; font-size: 17px; line-height: 1.5; margin-top: 12px; }
+.intro a { color: #ffc044; }
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #ffc044; text-decoration: none; margin-bottom: 14px; }
+.back:hover { color: #fff1c6; }
+.track { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.track img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px; background: #232323; }
+.label { color: #ffc044; font-weight: 600; margin-bottom: 10px; }
+.artist { color: #d7d6d3; font-size: 19px; margin-top: 8px; }
+.synopsis { color: #d7d6d3; line-height: 1.6; margin-top: 16px; white-space: pre-line; overflow-wrap: anywhere; }
+.actions { margin-top: 26px; }
+.notice { padding: 60px 16px; text-align: center; }
+.notice h1 { font-size: 26px; margin-bottom: 14px; }
+.notice p { color: #c9c9cc; margin-bottom: 20px; }
+.notice a, .notice button { color: #ffc044; background: none; border: 0; font: inherit; text-decoration: underline; cursor: pointer; padding: 10px; }
+@media (max-width: 760px) { .track { grid-template-columns: 1fr; } }

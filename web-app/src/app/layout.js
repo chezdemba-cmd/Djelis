@@ -18,6 +18,13 @@ export const metadata = {
   metadataBase: new URL("https://djelis.com"),
   title: "Djeli’S • Musique et clips d’Afrique de l’Ouest",
   description: "Écoutez les artistes d’Afrique de l’Ouest et retrouvez leurs clips sur DjeliSon.",
+  openGraph: {
+    type: "website",
+    siteName: "Djeli’S",
+    locale: "fr_FR",
+    images: [{ url: "/assets/partage.jpg", width: 1200, height: 630, alt: "Djeli’S, les voix de l’Afrique de l’Ouest" }],
+  },
+  twitter: { card: "summary_large_image" },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

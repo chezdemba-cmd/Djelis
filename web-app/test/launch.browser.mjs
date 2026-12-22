@@ -26,6 +26,14 @@ const catalog = [
   { ...clip, id: "show", title: "Test Radio", section: "live", subcategory: "Émissions", youtubeId: "testVideo03" },
 ];
 
+// Forme de /catalog/contents, lue par le serveur Next pour les pages publiques.
+const publicItem = item => ({
+  id: item.id, slug: item.slug || item.id + "-titre", title: item.title, artist: item.artist || "", synopsis: item.synopsis || "",
+  poster_url: "", youtube_id: item.youtubeId || null, type: "audio", section: item.section, subcategory: item.subcategory,
+  age_rating: item.ageRating || "G", published_at: "2026-09-06T10:00:00.000Z",
+});
+const fresh = { ...audio, id: "fresh", title: "Test Nouveau", section: "sons", subcategory: "Rap", artist: "Artiste </script>", synopsis: "Une présentation <b>simple</b>." };
+
 function listen(server, port) {
   return new Promise((resolve, reject) => {
     server.once("error", reject).listen(port, "localhost", resolve);
@@ -58,6 +66,16 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
     };
 
     if (pathname.endsWith("/catalog/home")) return send({ djelison: { sections, contents: catalog } });
+    if (pathname.endsWith("/catalog/contents")) {
+      // Deux pages, pour vérifier que toutes sont lues.
+      const page = Number(searchParams.get("page"));
+      const data = page === 1 ? catalog.slice(0, 4) : catalog.slice(4);
+      return send({ data: data.map(publicItem), sections, meta: { total: catalog.length, page, lastPage: 2 } });
+    }
+    if (pathname.includes("/catalog/contents/")) {
+      const item = [...catalog, fresh].map(publicItem).find(({ slug }) => pathname.endsWith("/" + slug));
+      return item ? send(item) : send({ message: "Contenu introuvable" }, 404);
+    }
     if (pathname.endsWith("/auth/register")) {
       const payload = { role: "USER", exp: Math.floor(Date.now() / 1000) + 600 };
       access = "local." + Buffer.from(JSON.stringify(payload)).toString("base64url") + ".test";
@@ -122,6 +140,42 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
     await button("Fermer le lecteur").click();
     assert.equal(streams, 0);
   };
+
+  // Référencement : le contenu utile figure dans le HTML du serveur.
+  const read = async (path, agent = "Googlebot") => {
+    const res = await fetch(origin + path, { headers: { "User-Agent": agent } });
+    return { status: res.status, html: await res.text() };
+  };
+  const list = await read("/djelison");
+  assert.match(list.html, /href="\/djelison\/audio-titre"/);
+  assert.match(list.html, /href="\/djelison\/show-titre"/);
+  assert.doesNotMatch(list.html, /Test Adulte/);
+  const card = await read("/djelison/fresh-titre", "WhatsApp/2.23");
+  assert.equal(card.status, 200);
+  const head = card.html.slice(0, card.html.indexOf("</head>"));
+  assert.match(head, /<title>Test Nouveau – Artiste &lt;\/script&gt; \| Djeli’S<\/title>/);
+  assert.match(head, /rel="canonical" href="https:\/\/djelis\.com\/djelison\/fresh-titre"/);
+  assert.match(head, /property="og:image" content="https:\/\/djelis\.com\/assets\/partage\.jpg"/);
+  const data = JSON.parse(card.html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
+  assert.equal(data["@graph"][0]["@type"], "MusicRecording");
+  assert.equal(data["@graph"][0].byArtist.name, "Artiste </script>");
+  assert.equal((await read("/djelison/inconnu")).status, 404);
+  assert.equal((await read("/djelison/adult-titre")).status, 404);
+  const plan = await read("/sitemap.xml");
+  assert.match(plan.html, /https:\/\/djelis\.com\/djelison\/clip-titre</);
+  assert.doesNotMatch(plan.html, /adult/);
+
+  // Un visiteur voit la fiche mais aucun lecteur et aucun appel de lecture.
+  await page.goto(origin + "/djelison/audio-titre");
+  await page.getByRole("heading", { name: "Test Audio" }).waitFor();
+  await page.getByRole("article").getByRole("link", { name: "Se connecter" }).waitFor();
+  assert.equal(await button("Écouter").count(), 0);
+  assert.equal(streams, 0);
+  for (const width of [320, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.ok(await page.locator("main").evaluate(el => el.scrollWidth <= el.clientWidth));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await page.goto(origin + "/privacy");
   assert.doesNotMatch(await page.getByRole("article").innerText(), /À DÉFINIR/);
@@ -195,6 +249,16 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await page.getByRole("alert").filter({ hasText: "Lecture indisponible" }).waitFor();
   assert.equal(streams, 1);
   assert.equal(await page.locator("audio").count(), 0);
+
+  // La fiche partagée lance la lecture, sous le même contrôle du serveur.
+  await page.goto(origin + "/djelison/clip-titre");
+  await button("Regarder").click();
+  assert.match(await page.locator("iframe").getAttribute("src"), /embed\/testVideo01\?/);
+  await button("Fermer le lecteur").click();
+  await page.goto(origin + "/djelison/audio-titre");
+  await button("Écouter").click();
+  await page.getByRole("alert").filter({ hasText: "Lecture indisponible" }).waitFor();
+  assert.equal(streams, 2);
 
   // Les confirmations ci-dessous ne concernent que le serveur local de test.
   await page.goto(origin + "/delete-account");

@@ -1,0 +1,21 @@
+.main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 32px;
+  background: #ffc044;
+  color: #1d1507;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.main:hover { background: #ffd277; }
+.visitor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+.login { color: #fff; padding: 14px 0; }
+.visitor p { flex-basis: 100%; color: #c9c9cc; font-size: 15px; }

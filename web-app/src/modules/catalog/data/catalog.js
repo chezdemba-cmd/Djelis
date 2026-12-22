@@ -73,7 +73,7 @@ export function visibleToProfile(item, profile) {
   return !profile?.isKids || isKidsFriendly(item.age || item.ageRating || item.age_rating);
 }
 
-function coverFor(item) {
+export function coverFor(item) {
   const clip = item.youtubeId || item.youtube_id;
   if (/^[A-Za-z0-9_-]{11}$/.test(clip)) return `https://i.ytimg.com/vi/${clip}/hqdefault.jpg`;
   return item.thumbnailUrl || item.poster_url || "/icons/djelis-512.png";
@@ -239,7 +239,6 @@ export async function getDjelisonLibrary() {
       artist: item.creator?.displayName || "",
       type: "AUDIO",
       age: item.ageRating || "G",
-      coverKey: item.thumbnailUrl || item.youtubeId || item.youtube_id,
       section: section.id,
       subcategory,
       genre: subcategory !== "Autres" ? subcategory : section.label,

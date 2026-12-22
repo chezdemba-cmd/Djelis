@@ -9,7 +9,7 @@ import styles from "./library.module.css";
 
 // La page remonte la bibliothèque au changement de profil pour réinitialiser
 // le lecteur, les demandes en cours et la liste des favoris ensemble.
-export default function LibraryPage({ screen }) {
+export default function LibraryPage({ screen, item }) {
   const { isAuthenticated, currentProfile } = useSession();
   const router = useRouter();
 
@@ -19,11 +19,11 @@ export default function LibraryPage({ screen }) {
 
   if (!isAuthenticated || !currentProfile) return null;
   return <div className="app-page active">
-    <MediaLibrary profile={currentProfile} key={currentProfile.id} screen={screen} />
+    <MediaLibrary profile={currentProfile} key={currentProfile.id} screen={screen} item={item} />
   </div>;
 }
 
-function MediaLibrary({ profile, screen: Screen }) {
+function MediaLibrary({ profile, screen: Screen, item }) {
   const [media, setMedia] = useState(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -70,7 +70,7 @@ function MediaLibrary({ profile, screen: Screen }) {
       {failed && <p className={styles.notice} role="alert">
         Favoris indisponibles. <button onClick={retry}>Réessayer</button>
       </p>}
-      <Screen currentProfile={profile} library={{ play, favorites, toggleFavorite, pending: pending || isLoading || failed, failed, isLoading }} />
+      <Screen currentProfile={profile} item={item} library={{ play, favorites, toggleFavorite, pending: pending || isLoading || failed, failed, isLoading }} />
       {error && <div className={styles.error} role="alert">
         {error} <button type="button" onClick={() => setError("")}>Fermer</button>
       </div>}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import LegalPage from "@/app/components/LegalPage";
 
 export const metadata = {
+  alternates: { canonical: "/terms" },
   title: "Conditions Générales d'Utilisation (CGU) | Djeli'S",
   description:
     "Conditions générales d'utilisation et de vente de la plateforme de streaming Djeli'S (DjaaSoo et DjeliSon).",

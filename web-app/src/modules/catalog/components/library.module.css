@@ -81,3 +81,6 @@
   .art { aspect-ratio: 1.25; }
   .play strong { font-size: 15px; }
 }
+.links { list-style: none; padding: 0; }
+.links .play { display: block; text-decoration: none; }
+.links .play:focus-visible { outline: 2px solid #ffc044; outline-offset: 4px; border-radius: 12px; }

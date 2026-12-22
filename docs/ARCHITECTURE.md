@@ -14,7 +14,7 @@ Les routes publiques `/privacy`, `/terms` et `/delete-account` utilisent le comp
 
 Le web et Flutter envoient l’adresse à `POST /api/v1/auth/forgot-password`. Le lien reçu ouvre la page web `/reset-password`, y compris depuis un téléphone. La consommation du lien et la suppression des sessions en base forment une seule transaction. Voir [le contrat Auth](../backend/src/auth/README.md).
 
-La publication dépend de `Content.isActive`. Les fiches masquées sont exclues du catalogue, de la lecture, des favoris et de la reprise, sans supprimer les données. Le lecteur ne remplace jamais un média absent par une démo. Les pages publiques de présentation et d’information figurent dans `/sitemap.xml`. Le fichier `/robots.txt` sert au référencement et les contrôles d’accès restent dans l’API.
+La publication dépend de `Content.isActive`. Les fiches masquées sont exclues du catalogue, de la lecture, des favoris et de la reprise, sans supprimer les données. Le lecteur ne remplace jamais un média absent par une démo. Les pages publiques et les fiches des titres tout public figurent dans `/sitemap.xml`. Le fichier `/robots.txt` sert au référencement et les contrôles d’accès restent dans l’API.
 
 ## Médias du catalogue sur Hostinger
 
@@ -46,7 +46,9 @@ L’administration utilise les exports de `catalog/public` pour valider les coup
 
 ## Client web
 
-L’accueil public charge une sélection de DjeliSon via `@/modules/catalog/data`. Une panne de la sélection laisse les liens de compte accessibles. Les fichiers de police et les icônes sont servis par Next. L’optimisation des images distantes est limitée aux pochettes de l’API et aux miniatures des clips YouTube. L’ajout à l’écran d’accueil ouvre le site en ligne.
+L’accueil, `/djelison`, `/djelison/[slug]` et le plan du site lisent `getPublicTracks` ou `getPublicTrack` depuis le serveur Next, sans session. La liste vient de `GET /catalog/contents?type=audio`, toutes pages comprises, et reste une minute en cache. Un titre absent de cette liste est demandé directement à l’API, ce qui couvre une publication récente. Un titre retiré ou réservé aux adultes répond 404. Une panne laisse servir la dernière liste connue, sinon la page répond 500 pour ne pas être retirée des moteurs. L’accueil reste accessible sans sélection.
+
+Les fiches publiques contiennent la pochette, l’artiste, la présentation, les aperçus de partage et les données structurées. Elles ne contiennent aucun lien audio. La lecture demande une session avec un profil et passe par le même lecteur que DjeliSon. Avec une session, `/djelison` affiche l’écran habituel. Les fichiers de police et les icônes sont servis par Next. L’optimisation des images distantes est limitée aux pochettes de l’API et aux miniatures des clips YouTube. L’ajout à l’écran d’accueil ouvre le site en ligne.
 
 Les pages DjeliSon, recherche et favoris partagent le lecteur et la gestion des favoris dans le module catalogue. La sélection du profil détermine les résultats visibles. Le serveur valide les droits de lecture et l’appartenance des favoris. Le test Chromium de la CI utilise une API locale et des comptes fictifs.
 

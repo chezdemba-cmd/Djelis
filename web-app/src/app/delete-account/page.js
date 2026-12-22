@@ -2,6 +2,7 @@ import Link from "next/link";
 import LegalPage from "@/app/components/LegalPage";
 
 export const metadata = {
+  alternates: { canonical: "/delete-account" },
   title: "Suppression de compte | Djeli'S",
   description:
     "Comment demander la suppression de votre compte Djeli'S et de vos données personnelles.",

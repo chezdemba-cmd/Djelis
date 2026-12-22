@@ -23,7 +23,10 @@ export class CatalogService {
     if (!content) return null;
     return {
       id: content.id,
+      slug: content.slug,
       title: content.title,
+      artist: content.creator?.displayName || "",
+      published_at: content.publishedAt || null,
       synopsis: content.synopsis || "",
       poster_url: coverUrl(content.thumbnailUrl) || "",
       // La lecture passe par POST /stream/token (contrôle des droits + URL signée).

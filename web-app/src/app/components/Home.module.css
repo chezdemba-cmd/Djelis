@@ -112,14 +112,11 @@
 .title {
   display: flex;
   flex-direction: column;
-  text-align: left;
-  border: none;
-  background: none;
-  cursor: pointer;
+  text-decoration: none;
   color: white;
   min-width: 0;
 }
-.title img, .preview img {
+.title img {
   object-fit: cover;
   background: #242424;
   width: 100%;
@@ -131,35 +128,7 @@
 .title:hover img { transform: translateY(-4px); }
 .title strong { font-size: 16px; font-weight: 600; margin-top: 12px; }
 .title span { font-size: 14px; color: #b7b6b3; margin-top: 4px; }
-.preview {
-  position: fixed;
-  margin: auto;
-  width: min(430px, 90vw);
-  background: #1e1e1e;
-  color: white;
-  border-radius: 20px;
-  border: 0;
-  padding: 18px;
-  text-align: center;
-}
-.preview::backdrop { background: #000c; }
-.preview h2 { margin: 18px 0 12px; }
-.preview p { color: #ccc; padding: 0 8px; }
-.preview button {
-  position: absolute;
-  right: 24px;
-  top: 24px;
-  border: none;
-  display: grid;
-  place-items: center;
-  background: #111d;
-  color: #fff;
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  cursor: pointer;
-}
-.register { display: block; color: white; padding: 16px; }
+.all { color: var(--gold); display: inline-block; padding: 10px 0; }
 .footer {
   margin: auto var(--edge) 0;
   display: flex;
