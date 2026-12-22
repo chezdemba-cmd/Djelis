@@ -1,392 +1,162 @@
 import Link from "next/link";
+import LegalPage from "@/app/components/LegalPage";
 
 export const metadata = {
   title: "Politique de Confidentialité | Djeli'S",
   description:
-    "Découvrez comment Djeli'S collecte, utilise et protège vos données personnelles conformément aux exigences Google Play, Apple App Store et aux standards de protection des données.",
+    "Données utilisées par Djeli'S sur le web et sur mobile, gestion du compte et demandes de suppression.",
 };
 
 export default function PrivacyPolicyPage() {
-  const lastUpdated = "9 septembre 2026";
-
   return (
-    <div className="legal-page-container">
-      <header className="legal-header">
-        <Link href="/" className="legal-back-btn">
-          <span className="material-icons-round">arrow_back</span>
-          <span>Retour à Djeli&apos;S</span>
-        </Link>
-        <div className="legal-badge">Conformité Légale & Stores</div>
-        <h1 className="legal-title">Politique de Confidentialité</h1>
-        <p className="legal-subtitle">Dernière mise à jour : {lastUpdated}</p>
-      </header>
+    <LegalPage path="/privacy" title="Politique de confidentialité" updated="22 décembre 2026">
+      <section>
+        <h2>1. Services concernés</h2>
+        <p>
+          Cette politique concerne le site <a href="https://djelis.com">djelis.com</a> et les
+          applications mobiles de Djeli&apos;S. Pendant le lancement, DjeliSon permet
+          d&apos;écouter de la musique et de regarder des clips avec un compte gratuit.
+        </p>
+      </section>
 
-      <main className="legal-content">
-        <section className="legal-section">
-          <h2>1. Introduction</h2>
-          <p>
-            La présente Politique de Confidentialité s&apos;applique à la plateforme{" "}
-            <strong>Djeli&apos;S</strong>, accessible via notre site web (
-            <a href="https://djelis.com">https://djelis.com</a>) et nos applications
-            mobiles officielles sur Google Play Store et Apple App Store.
-          </p>
-          <p>
-            Djeli&apos;S propose des services de streaming vidéo (<strong>DjaaSoo</strong>)
-            et audio (<strong>DjeliSon</strong>). Nous attachons une importance
-            capitale à la transparence et au respect de la vie privée de nos
-            utilisateurs.
-          </p>
-        </section>
+      <section>
+        <h2>2. Données utilisées</h2>
+        <ul>
+          <li>
+            <strong>Compte et profils.</strong> Selon la méthode choisie, nous utilisons
+            votre adresse e-mail ou votre numéro de téléphone pour identifier le compte et
+            vous transmettre des liens ou codes de vérification. Nous enregistrons une
+            empreinte de votre mot de passe, les noms et avatars des profils et le choix
+            du mode Jeunesse.
+          </li>
+          <li>
+            <strong>Lecture.</strong> Le service associe au profil les favoris, la progression
+            et l&apos;historique lorsque vous utilisez ces fonctions. Le navigateur conserve
+            le profil sélectionné sur votre appareil pour le retrouver à votre prochaine visite.
+          </li>
+          <li>
+            <strong>Connexion.</strong> Le service utilise des identifiants de session,
+            des informations sur votre appareil et votre adresse IP pour gérer les accès,
+            limiter les abus et vérifier les restrictions de diffusion.
+          </li>
+          <li>
+            <strong>Diagnostic.</strong> Si le suivi des erreurs est activé pour votre
+            version de l&apos;application, Sentry peut recevoir un rapport technique
+            indiquant notamment la version de l&apos;application, le type d&apos;appareil
+            et la trace de l&apos;erreur.
+          </li>
+          <li>
+            <strong>Paiements.</strong> Les paiements sont désactivés pendant le lancement.
+            Lorsqu&apos;une transaction est effectuée, le service enregistre notamment sa
+            référence, sa date, son montant, sa devise, son statut et le prestataire utilisé.
+          </li>
+        </ul>
+      </section>
 
-        <section className="legal-section">
-          <h2>2. Données personnelles collectées</h2>
-          <p>
-            Nous limitons strictement la collecte des données aux éléments
-            nécessaires au bon fonctionnement du service :
-          </p>
-          <ul>
-            <li>
-              <strong>Informations de compte :</strong> Adresse email et/ou numéro
-              de téléphone (selon la méthode d&apos;inscription ; le numéro sert
-              également à l&apos;envoi de codes de vérification par SMS), mot de passe
-              chiffré (hashé de manière irréversible), nom d&apos;affichage ou pseudo,
-              profils utilisateurs associés (y compris le mode Jeunesse/Kids).
-            </li>
-            <li>
-              <strong>Paiements et abonnements :</strong> Lorsque vous souscrivez à un
-              abonnement ou louez un contenu via Wave ou CinetPay (Orange Money, MTN,
-              Moov, carte bancaire), nous enregistrons uniquement l&apos;identifiant de
-              transaction et le statut du paiement. <em>Vos données bancaires et codes secrets ne transitent jamais sur nos serveurs.</em>
-            </li>
-            <li>
-              <strong>Données d&apos;utilisation du service :</strong> Historique de lecture,
-              progression dans les vidéos et morceaux (pour la reprise de lecture),
-              favoris (« Ma Liste ») et préférences de langue.
-            </li>
-            <li>
-              <strong>Données techniques :</strong> Adresse IP (utilisée
-              exclusivement pour vérifier les droits territoriaux de diffusion et
-              prévenir la fraude), type d&apos;appareil, version du système
-              d&apos;exploitation et version de l&apos;application.
-            </li>
-            <li>
-              <strong>Diagnostics et stabilité :</strong> En cas de plantage de
-              l&apos;application, un rapport d&apos;erreur technique
-              (type d&apos;appareil, version de l&apos;application, trace technique
-              d&apos;exécution) peut être transmis à notre outil de supervision
-              (Sentry) afin de corriger les anomalies. Ces rapports sont configurés
-              pour ne pas inclure de donnée personnelle identifiante et ne sont
-              transmis que si le diagnostic est activé pour la version concernée.
-            </li>
-          </ul>
-        </section>
+      <section>
+        <h2>3. Utilisation des données</h2>
+        <p>
+          Ces informations servent à vous connecter, à récupérer l&apos;accès à votre compte,
+          à personnaliser chaque profil, à filtrer les contenus jeunesse et à permettre
+          la lecture. Elles servent aussi à corriger les erreurs, à prévenir la fraude et,
+          pour les services payants, à gérer la facturation.
+        </p>
+      </section>
 
-        <section className="legal-section">
-          <h2>3. Finalités du traitement des données</h2>
-          <p>Vos données sont traitées pour les finalités suivantes :</p>
-          <ul>
-            <li>Création, sécurisation et authentification de votre compte.</li>
-            <li>Accès personnalisé aux flux de streaming vidéo et audio.</li>
-            <li>Gestion des abonnements, facturation et prévention de la fraude.</li>
-            <li>Contrôle parental et filtrage des contenus adaptés au profil Jeunesse.</li>
-            <li>Amélioration continue de la performance et de la fluidité de nos applications.</li>
-          </ul>
-        </section>
+      <section>
+        <h2>4. Protection des accès</h2>
+        <p>
+          Le site et les applications utilisent HTTPS pour communiquer avec nos serveurs.
+          Le navigateur utilise des cookies de session. Les applications mobiles utilisent
+          le stockage sécurisé de l&apos;appareil pour conserver les jetons de connexion.
+          Le serveur vérifie les droits de lecture avant de délivrer un lien temporaire
+          vers un média protégé.
+        </p>
+      </section>
 
-        <section className="legal-section">
-          <h2>4. Sécurité et hébergement des données</h2>
-          <p>
-            Toutes les communications entre votre appareil et nos serveurs sont
-            systématiquement chiffrées selon le protocole de pointe{" "}
-            <strong>HTTPS (TLS 1.3)</strong>.
-          </p>
-          <p>
-            Les flux médias et les jetons de lecture sont sécurisés par des URLs signées
-            à courte durée de validité, empêchant tout accès ou diffusion non autorisée.
-            Nos bases de données sont hébergées sur des infrastructures conformes aux
-            normes internationales de sécurité (ISO 27001, SOC 2).
-          </p>
-        </section>
+      <section>
+        <h2>5. Services tiers</h2>
+        <p>
+          Djeli&apos;S ne vend ni ne loue vos données à des fins publicitaires.
+          Nos prestataires techniques traitent les informations nécessaires
+          à l&apos;hébergement, à la diffusion, à l&apos;envoi des e-mails et des SMS
+          ou au diagnostic des erreurs. Pour les paiements, nous faisons appel à
+          Wave et CinetPay. Nous pouvons également communiquer des informations aux
+          autorités lorsqu&apos;une obligation légale nous y contraint.
+        </p>
+        <p>
+          Certains clips utilisent le lecteur intégré de YouTube. Quand il se charge,
+          votre appareil communique avec Google, qui peut recevoir votre adresse IP,
+          des informations techniques et des données sur votre utilisation du lecteur.
+          Consultez les{" "}
+          <a href="https://policies.google.com/privacy?hl=fr">
+            règles de confidentialité de Google
+          </a>.
+        </p>
+      </section>
 
-        <section className="legal-section">
-          <h2>5. Partage des données</h2>
-          <p>
-            <strong>Djeli&apos;S ne vend, ne loue et ne cède aucune donnée personnelle à des tiers à des fins publicitaires.</strong>
-          </p>
-          <p>Les données ne sont partagées qu&apos;avec nos partenaires techniques essentiels :</p>
-          <ul>
-            <li>
-              <strong>Opérateurs de paiement agréés :</strong> Wave et CinetPay pour
-              le traitement sécurisé des paiements Mobile Money et cartes bancaires.
-            </li>
-            <li>
-              <strong>Fournisseurs d&apos;hébergement et d&apos;infrastructure :</strong> Pour
-              la distribution sécurisée des flux vidéo et audio.
-            </li>
-            <li>
-              <strong>Autorités légales :</strong> Uniquement si la loi ou une décision
-              judiciaire exécutoire nous y contraint.
-            </li>
-          </ul>
-        </section>
+      <section>
+        <h2>6. Vos droits et la suppression du compte</h2>
+        <p>
+          Vous pouvez demander à consulter ou à rectifier vos données, à vous opposer
+          aux traitements non essentiels ou à supprimer votre compte. Écrivez à{" "}
+          <a href="mailto:privacy@djelis.com">privacy@djelis.com</a>.
+          Ne communiquez jamais votre mot de passe ou un code de vérification.
+        </p>
+        <p>
+          Pour supprimer directement votre compte, ouvrez votre espace personnel et
+          choisissez <strong>Supprimer mon compte</strong>. Cette action est définitive
+          après confirmation. La page{" "}
+          <Link href="/delete-account">Suppression du compte</Link>{" "}
+          détaille les démarches sur le web et sur mobile, y compris si vous ne pouvez
+          plus vous connecter.
+        </p>
+      </section>
 
-        <section className="legal-section highlight-box">
-          <h2>6. Vos droits et suppression de compte</h2>
-          <p>
-            Conformément aux réglementations sur la protection des données et aux
-            exigences de <strong>Google Play</strong> et de l&apos;<strong>Apple App Store</strong>,
-            vous disposez à tout moment des droits suivants :
-          </p>
-          <ul>
-            <li><strong>Droit d&apos;accès :</strong> Consulter l&apos;ensemble de vos données personnelles.</li>
-            <li><strong>Droit de rectification :</strong> Modifier vos informations depuis la page Profil.</li>
-            <li><strong>Droit d&apos;opposition :</strong> Vous opposer à certains traitements non essentiels.</li>
-            <li>
-              <strong>Droit à l&apos;effacement (Suppression de compte) :</strong> Vous pouvez
-              demander la suppression complète et définitive de votre compte et de toutes
-              les données associées (profils, historique, favoris) à tout moment.
-            </li>
-          </ul>
-          <p style={{ marginTop: "15px" }}>
-            Pour demander la suppression de votre compte, trois moyens équivalents :
-          </p>
-          <ul>
-            <li>
-              dans l&apos;application : <strong>Compte → Supprimer mon compte</strong>
-              (suppression immédiate après double confirmation) ;
-            </li>
-            <li>
-              sur le web :{" "}
-              <a href="https://djelis.com/delete-account" className="legal-link">
-                https://djelis.com/delete-account
-              </a>{" "}
-              ;
-            </li>
-            <li>
-              par email à{" "}
-              <a href="mailto:privacy@djelis.com" className="legal-link">
-                privacy@djelis.com
-              </a>{" "}
-              (objet : <em>« Demande de suppression de compte »</em>).
-            </li>
-          </ul>
-          <p>
-            Sont supprimés : le compte, les profils, l&apos;historique de lecture, les
-            favoris et les données personnelles associées. Sont conservées, de manière
-            anonymisée, uniquement les informations strictement nécessaires à nos
-            obligations légales et comptables (preuves de transaction). Le traitement
-            d&apos;une demande par email intervient sous 48 heures ; la suppression
-            in-app ou via la page web est immédiate.
-          </p>
-        </section>
+      <section>
+        <h2>7. Conservation et suppression des données</h2>
+        <p>
+          Les informations du compte restent dans la base active jusqu&apos;à la
+          suppression du compte. Cette suppression entraîne celle des profils, favoris,
+          historiques de lecture, appareils enregistrés, sessions, locations et abonnements
+          associés. Les données supprimées peuvent rester dans les sauvegardes techniques
+          jusqu&apos;au renouvellement de celles-ci.
+        </p>
+        <p>
+          Les références et les montants des paiements éventuels restent dans les
+          enregistrements comptables pour la durée applicable. Le lien avec votre
+          identifiant de compte est retiré lors de la suppression.
+        </p>
+        <p>
+          Les codes SMS sont valables 5 minutes, les liens de réinitialisation du mot
+          de passe 1 heure et les liens de vérification de l&apos;adresse e-mail 24 heures.
+          Ces délais limitent l&apos;utilisation des codes et des liens. Pour toute question
+          sur la conservation des données ou des sauvegardes, contactez-nous à
+          l&apos;adresse ci-dessous.
+        </p>
+      </section>
 
-        <section className="legal-section">
-          <h2>7. Durée de conservation</h2>
-          <p>
-            Vos données de compte sont conservées tant que votre compte est actif.
-            Après suppression du compte, les données personnelles sont effacées (voir
-            section 6). Les preuves de transaction anonymisées sont conservées pour la
-            durée légale comptable applicable.
-          </p>
-          <p>
-            <strong>
-              Les durées de conservation détaillées par catégorie de données sont
-              À DÉFINIR AVANT PUBLICATION.
-            </strong>
-          </p>
-        </section>
+      <section>
+        <h2>8. Profils Jeunesse</h2>
+        <p>
+          Lorsqu&apos;un profil Jeunesse est sélectionné, le catalogue applique un
+          filtre selon la classification des contenus. Nous ne collectons aucune
+          donnée à des fins commerciales sur les profils enfants.
+        </p>
+      </section>
 
-        <section className="legal-section">
-          <h2>8. Protection des mineurs</h2>
-          <p>
-            Djeli&apos;S propose des profils dédiés aux enfants (« Kids »). Ces profils
-            restreignent l&apos;accès aux contenus classés « Tous publics ». Aucune donnée
-            à des fins commerciales n&apos;est collectée sur les profils enfants.
-          </p>
-        </section>
-
-        <section className="legal-section">
-          <h2>9. Contact & Délégué à la Protection des Données</h2>
-          <p>
-            Pour toute question concernant cette politique ou pour exercer vos droits,
-            vous pouvez contacter notre équipe à :
-          </p>
-          <div className="legal-contact-card">
-            <p><strong>Djeli&apos;S Platform</strong></p>
-            <p>Email Confidentialité : <a href="mailto:privacy@djelis.com">privacy@djelis.com</a></p>
-            <p>Support général : <a href="mailto:contact@djelis.com">contact@djelis.com</a></p>
-            <p>Site officiel : <a href="https://djelis.com">https://djelis.com</a></p>
-          </div>
-        </section>
-      </main>
-
-      <footer className="legal-footer">
-        <p>&copy; 2026 Djeli&apos;S. Tous droits réservés.</p>
-        <div className="legal-footer-links">
-          <Link href="/terms">Conditions Générales d&apos;Utilisation (CGU)</Link>
-          <Link href="/privacy">Politique de Confidentialité</Link>
-          <Link href="/">Accueil Djeli&apos;S</Link>
+      <section>
+        <h2>9. Nous contacter</h2>
+        <p>
+          Pour exercer vos droits ou poser une question, écrivez à notre équipe.
+        </p>
+        <div>
+          <p><strong>Djeli&apos;S Platform</strong></p>
+          <p>Email Confidentialité : <a href="mailto:privacy@djelis.com">privacy@djelis.com</a></p>
+          <p>Support général : <a href="mailto:contact@djelis.com">contact@djelis.com</a></p>
+          <p>Site officiel : <a href="https://djelis.com">https://djelis.com</a></p>
         </div>
-      </footer>
-
-      <style dangerouslySetInnerHTML={{ __html: `
-        .legal-page-container {
-          min-height: 100vh;
-          background-color: #0c0c10;
-          color: #e0e0e0;
-          padding: 40px 20px 80px 20px;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-          line-height: 1.7;
-        }
-
-        .legal-header {
-          max-width: 860px;
-          margin: 0 auto 40px auto;
-          padding-bottom: 24px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .legal-back-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          color: #ffb300;
-          text-decoration: none;
-          font-weight: 700;
-          font-size: 15px;
-          margin-bottom: 24px;
-          transition: transform 0.2s ease;
-        }
-
-        .legal-back-btn:hover {
-          transform: translateX(-4px);
-        }
-
-        .legal-badge {
-          display: inline-block;
-          background: rgba(229, 9, 20, 0.15);
-          color: #e50914;
-          border: 1px solid rgba(229, 9, 20, 0.3);
-          font-size: 12px;
-          font-weight: 800;
-          letter-spacing: 0.8px;
-          text-transform: uppercase;
-          padding: 4px 10px;
-          border-radius: 4px;
-          margin-bottom: 14px;
-        }
-
-        .legal-title {
-          font-size: clamp(28px, 4vw, 42px);
-          font-weight: 900;
-          color: #ffffff;
-          margin: 0 0 8px 0;
-          letter-spacing: -0.5px;
-        }
-
-        .legal-subtitle {
-          color: rgba(255, 255, 255, 0.5);
-          font-size: 14px;
-          margin: 0;
-        }
-
-        .legal-content {
-          max-width: 860px;
-          margin: 0 auto;
-        }
-
-        .legal-section {
-          margin-bottom: 36px;
-        }
-
-        .legal-section h2 {
-          font-size: 22px;
-          font-weight: 800;
-          color: #ffffff;
-          margin-bottom: 14px;
-          border-left: 4px solid #ffb300;
-          padding-left: 12px;
-        }
-
-        .legal-section p {
-          margin-bottom: 14px;
-          color: #cccccc;
-        }
-
-        .legal-section ul {
-          padding-left: 24px;
-          margin-bottom: 16px;
-        }
-
-        .legal-section li {
-          margin-bottom: 8px;
-          color: #cccccc;
-        }
-
-        .legal-section strong {
-          color: #ffffff;
-        }
-
-        .highlight-box {
-          background: rgba(255, 179, 0, 0.06);
-          border: 1px solid rgba(255, 179, 0, 0.25);
-          border-radius: 10px;
-          padding: 24px;
-        }
-
-        .legal-link {
-          color: #ffb300;
-          text-decoration: underline;
-        }
-
-        .legal-contact-card {
-          background: rgba(255, 255, 255, 0.04);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          border-radius: 8px;
-          padding: 20px;
-          margin-top: 16px;
-        }
-
-        .legal-contact-card p {
-          margin: 6px 0;
-        }
-
-        .legal-contact-card a {
-          color: #ffb300;
-          text-decoration: none;
-        }
-
-        .legal-contact-card a:hover {
-          text-decoration: underline;
-        }
-
-        .legal-footer {
-          max-width: 860px;
-          margin: 60px auto 0 auto;
-          padding-top: 24px;
-          border-top: 1px solid rgba(255, 255, 255, 0.1);
-          text-align: center;
-          color: rgba(255, 255, 255, 0.4);
-          font-size: 14px;
-        }
-
-        .legal-footer-links {
-          display: flex;
-          justify-content: center;
-          gap: 20px;
-          flex-wrap: wrap;
-          margin-top: 12px;
-        }
-
-        .legal-footer-links a {
-          color: rgba(255, 255, 255, 0.7);
-          text-decoration: none;
-        }
-
-        .legal-footer-links a:hover {
-          color: #ffb300;
-        }
-      `}} />
-    </div>
+      </section>
+    </LegalPage>
   );
 }

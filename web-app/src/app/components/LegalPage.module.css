@@ -1,0 +1,68 @@
+.document {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 52px) clamp(6px, 2vw, 24px) 96px;
+  font-size: clamp(16px, 1.18vw, 18px);
+  line-height: 1.65;
+  color: #d7d6d3;
+  overflow-wrap: anywhere;
+}
+
+.document header {
+  padding-bottom: 24px;
+  border-bottom: 1px solid #ffffff24;
+  margin-bottom: 32px;
+}
+
+.document a {
+  color: #ffc440;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.document a:hover { color: #fff1c6; }
+.document a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+
+.document .back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+  margin-bottom: 16px;
+}
+
+.document h1,
+.document h2 {
+  color: #fff;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.document h1 {
+  font-size: clamp(29px, 4vw, 44px);
+  letter-spacing: -0.025em;
+  margin: 0 0 12px;
+}
+
+.document header p,
+.document footer {
+  color: #b7b6b5;
+  font-size: 15px;
+}
+
+.document section { margin-bottom: 36px; }
+.document h2 {
+  border-left: 3px solid #ffb300;
+  font-size: clamp(20px, 2.4vw, 24px);
+  padding-left: 12px;
+  margin: 0 0 14px;
+}
+.document strong { color: #fff; }
+.document section p { margin: 0 0 12px; }
+.document ul, .document ol { padding-left: 24px; margin-bottom: 14px; }
+.document li { margin-bottom: 10px; }
+.document li::marker { color: #ffc440; }
+.document footer { border-top: 1px solid #ffffff24; padding-top: 20px; }
+.document footer nav { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 14px; }

@@ -10,6 +10,8 @@ Le garde global de Nest conserve les quotas des routes en cas de panne Redis gr�
 
 ## Récupération du compte et publication du catalogue
 
+Les routes publiques `/privacy`, `/terms` et `/delete-account` utilisent le composant de présentation `app/components/LegalPage`. La dernière route explique les démarches et renvoie vers `/profile`. Seul le module compte demande la suppression de l’utilisateur connecté après confirmation. Nest vérifie la session pour `DELETE /api/v1/users/me`.
+
 Le web et Flutter envoient l’adresse à `POST /api/v1/auth/forgot-password`. Le lien reçu ouvre la page web `/reset-password`, y compris depuis un téléphone. La consommation du lien et la suppression des sessions en base forment une seule transaction. Voir [le contrat Auth](../backend/src/auth/README.md).
 
 La publication dépend de `Content.isActive`. Les fiches masquées sont exclues du catalogue, de la lecture, des favoris et de la reprise, sans supprimer les données. Le lecteur ne remplace jamais un média absent par une démo. Les pages publiques de présentation et d’information figurent dans `/sitemap.xml`. Le fichier `/robots.txt` sert au référencement et les contrôles d’accès restent dans l’API.

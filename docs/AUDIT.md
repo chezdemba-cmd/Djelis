@@ -4,6 +4,12 @@ Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le
 
 ## Vérifications du 22 décembre 2026
 
+La page publique de suppression renvoie vers la commande du profil. Le test Chromium utilise un serveur local et vérifie l’annulation sans requête, le refus 403, puis la fermeture de session et le retrait du profil local après succès. Aucun compte de production n’a été supprimé.
+
+Les pages d’information décrivent la disponibilité réelle au lancement, le lecteur YouTube intégré et les effets de la suppression dans la base active. Les dates d’expiration des codes et liens ne fixent aucune durée d’archivage. Avant ouverture commerciale, confirmer les durées applicables aux paiements, journaux et sauvegardes, la rotation des copies, les coordonnées du responsable et le traitement des demandes par courriel sous 48 heures.
+
+Le 22 décembre, le PC a produit un APK universel et un AAB de version 1.0.0 (code 1) avec la clé d’envoi existante. Le certificat correspond à celui de l’archive locale précédente. Les contrôles apksigner et bundletool ont réussi. Vérifier la clé et le dernier code utilisé dans la console du propriétaire avant tout envoi.
+
 Les polices locales corrigent les icônes illisibles sans Google Fonts. La navigation privée disparaît des pages publiques. Le manifeste déclare des icônes carrées indépendantes pour iOS et Android. La recherche et les favoris ouvrent le lecteur du bon titre. Les échecs de modification des favoris restent visibles.
 
 Dans Chromium, un serveur local de test permet de vérifier inscription, connexion, profils, récupération du compte, déconnexion entre onglets, accès administrateur, refus d’accès, filtres jeunesse, favoris et ouverture du lecteur. Les vidéos YouTube et les réponses de l’API sont simulées dans ce test. Les titres éditoriaux du catalogue peuvent différer des titres YouTube. Vérifier en particulier « Kisto Dem - tchetchekoule » et « Djeli » avant une campagne de promotion.

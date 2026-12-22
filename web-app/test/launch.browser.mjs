@@ -25,6 +25,8 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   let refuseEdit = false;
   let streams = 0;
   let adminCalls = 0;
+  let deleteCalls = 0;
+  let allowDeletion = false;
   const mock = createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -46,7 +48,14 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
       access = "local." + Buffer.from(JSON.stringify(payload)).toString("base64url") + ".test";
       return send({ access_token: access, refresh_token: "mock" });
     }
+    if (access && pathname.endsWith("/auth/refresh") && body.refresh_token === "mock") {
+      return send({ access_token: access, refresh_token: "mock" });
+    }
     if (!access || req.headers.authorization !== "Bearer " + access) return send({}, 401);
+    if (pathname === "/api/v1/users/me" && req.method === "DELETE") {
+      deleteCalls++;
+      return allowDeletion ? send({ success: true }) : send({ message: "Suppression refusée" }, 403);
+    }
     if (pathname.endsWith("/profiles")) return send([
       { id: "primary", name: "Principal" }, { id: "child", name: "Junior", isChild: true },
     ]);
@@ -99,6 +108,11 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
     assert.equal(streams, 0);
   };
 
+  await page.goto(origin + "/privacy");
+  assert.doesNotMatch(await page.getByRole("article").innerText(), /À DÉFINIR/);
+  await page.locator('article section a[href="/delete-account"]').click();
+  await page.locator('article section a[href="/login"]').waitFor();
+  assert.equal(await page.locator('article section a[href="/profile"]').count(), 1);
   await page.goto(origin);
   await page.getByRole("link", { name: "Créer un compte gratuit" }).click();
   await page.locator("input[type=email]").fill("test@example.org");
@@ -135,6 +149,27 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   assert.equal(streams, 1);
   assert.equal(await page.locator("audio").count(), 0);
 
+  // Les confirmations ci-dessous ne concernent que le serveur local de test.
+  await page.goto(origin + "/delete-account");
+  await page.locator('article section a[href="/profile"]').click();
+  const remove = page.getByRole("button", { name: /Supprimer mon compte/ });
+  const dialogs = [];
+  let confirm = false;
+  page.on("dialog", async dialog => {
+    dialogs.push(dialog.message());
+    if (dialog.type() === "confirm" && confirm) await dialog.accept();
+    else await dialog.dismiss();
+  });
+  await remove.click();
+  assert.equal(dialogs.length, 1);
+  assert.equal(deleteCalls, 0);
+  confirm = true;
+  const refusal = page.waitForEvent("dialog", dialog => dialog.type() === "alert");
+  await remove.click();
+  assert.equal((await refusal).message(), "Suppression refusée");
+  await remove.waitFor();
+  assert.equal(deleteCalls, 1);
+
   await nav("browse");
   await button("Menu du profil").click();
   await page.getByText("Changer de profil", { exact: false }).click();
@@ -148,5 +183,11 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await page.goto(origin + "/admin");
   await page.waitForURL(origin + "/browse");
   assert.equal(adminCalls, 0);
+  await nav("profile");
+  allowDeletion = true;
+  await remove.click();
+  await page.waitForURL(origin + "/");
+  assert.equal(deleteCalls, 2);
+  assert.equal(await page.evaluate(() => localStorage.getItem("currentProfile")), null);
   assert.deepEqual(errors, []);
 });
