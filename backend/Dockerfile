@@ -1,4 +1,4 @@
-FROM node:18-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ RUN npx prisma generate
 # Build the NestJS application
 RUN npm run build
 
-FROM node:18-alpine
+FROM node:24-alpine
 
 WORKDIR /app
 

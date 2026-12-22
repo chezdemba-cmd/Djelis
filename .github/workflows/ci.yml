@@ -31,7 +31,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version: 24.x
 
       # Rapport de vulnérabilités des dépendances (lockfile unique à la racine).
       # Non bloquant pour l'instant (baseline à trier) — retirer
@@ -98,7 +98,7 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [22.x]
+        node-version: [24.x]
 
     steps:
     - name: Checkout Repository
@@ -137,6 +137,10 @@ jobs:
 
     - name: Run E2E Tests (Backend)
       run: npm run test:e2e --prefix backend
+
+    # Coolify construit cette image : une erreur doit bloquer la publication.
+    - name: Build backend Docker image
+      run: docker build -t djelis-backend:ci backend
 
     # --- WEB-APP CHECKS ---
     - name: Lint Web-App
