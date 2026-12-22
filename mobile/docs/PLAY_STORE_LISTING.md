@@ -15,7 +15,7 @@ Ce document contient le brouillon de fiche Play Store pour la V1 de lancement :
 | Adresse de la politique de confidentialité | https://djelis.com/privacy |
 | Suppression de compte | https://djelis.com/delete-account |
 | Adresse du site | https://djelis.com |
-| Adresse d'assistance | support@djelis.com |
+| Adresse d'assistance | contact.djelis@gmail.com |
 
 ## Description courte
 

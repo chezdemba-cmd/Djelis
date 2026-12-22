@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LegalPage from "@/app/components/LegalPage";
+import { CONTACT_EMAIL } from "@/shared/config/contact";
 
 export const metadata = {
   alternates: { canonical: "/terms" },
@@ -133,8 +134,7 @@ export default function TermsPage() {
         </p>
         <div>
           <p><strong>Service Client Djeli&apos;S</strong></p>
-          <p>Email : <a href="mailto:contact@djelis.com">contact@djelis.com</a></p>
-          <p>Support technique : <a href="mailto:support@djelis.com">support@djelis.com</a></p>
+          <p>Email : <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
         </div>
       </section>
     </LegalPage>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
+import { CONTACT_EMAIL } from "@/shared/config/contact";
 import { deleteMyAccount } from "@/modules/account/data";
 
 export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, onChangeProfile, openAuthModal, onOpenAdmin, currentProfile }) {
@@ -75,7 +76,7 @@ export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, onCh
                 </div>
               )}
 
-              <a className="profile-action-item tv-focusable" href="mailto:support@djelis.com">
+              <a className="profile-action-item tv-focusable" href={`mailto:${CONTACT_EMAIL}`}>
                 <span className="material-icons-round" aria-hidden="true">help_outline</span>
                 <span>Contacter l’assistance</span>
               </a>

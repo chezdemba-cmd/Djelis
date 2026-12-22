@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LegalPage from "@/app/components/LegalPage";
+import { CONTACT_EMAIL } from "@/shared/config/contact";
 
 export const metadata = {
   alternates: { canonical: "/delete-account" },
@@ -25,7 +26,7 @@ export default function DeleteAccountPage() {
           </li>
           <li>
             <strong>Sans accès à votre compte</strong>, écrivez à{" "}
-            <a href="mailto:privacy@djelis.com">privacy@djelis.com</a> avec
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> avec
             pour objet « Demande de suppression de compte ». Utilisez l&apos;adresse
             associée au compte ou indiquez le numéro utilisé pour vous inscrire.
             Nous vérifions votre identité avant de traiter la demande sous 48 heures.
@@ -66,11 +67,8 @@ export default function DeleteAccountPage() {
       <section>
         <h2>Contact</h2>
         <p>
-          Confidentialité :{" "}
-          <a href="mailto:privacy@djelis.com">privacy@djelis.com</a>
-          <br />
-          Support général :{" "}
-          <a href="mailto:contact@djelis.com">contact@djelis.com</a>
+          Assistance et confidentialité :{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </p>
       </section>
     </LegalPage>

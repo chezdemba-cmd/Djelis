@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LegalPage from "@/app/components/LegalPage";
+import { CONTACT_EMAIL } from "@/shared/config/contact";
 
 export const metadata = {
   alternates: { canonical: "/privacy" },
@@ -101,7 +102,7 @@ export default function PrivacyPolicyPage() {
         <p>
           Vous pouvez demander à consulter ou à rectifier vos données, à vous opposer
           aux traitements non essentiels ou à supprimer votre compte. Écrivez à{" "}
-          <a href="mailto:privacy@djelis.com">privacy@djelis.com</a>.
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
           Ne communiquez jamais votre mot de passe ou un code de vérification.
         </p>
         <p>
@@ -153,8 +154,7 @@ export default function PrivacyPolicyPage() {
         </p>
         <div>
           <p><strong>Djeli&apos;S Platform</strong></p>
-          <p>Email Confidentialité : <a href="mailto:privacy@djelis.com">privacy@djelis.com</a></p>
-          <p>Support général : <a href="mailto:contact@djelis.com">contact@djelis.com</a></p>
+          <p>Email : <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
           <p>Site officiel : <a href="https://djelis.com">https://djelis.com</a></p>
         </div>
       </section>
