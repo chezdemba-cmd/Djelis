@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { authFetch } from '@/shared/auth/authClient';
 import { visibleToProfile } from '../data/catalog';
 
-export default function ContinueWatching({ currentProfile, type, onResume }) {
+export default function ContinueWatching({ currentProfile, type, onResume, visibleIds }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -47,7 +47,8 @@ export default function ContinueWatching({ currentProfile, type, onResume }) {
     fetchHistory();
   }, [currentProfile, type]);
 
-  if (loading || history.length === 0) return null;
+  const rows = visibleIds ? history.filter(row => visibleIds.has(row.content.id)) : history;
+  if (loading || rows.length === 0) return null;
 
   return (
     <div className="continue-watching-section">
@@ -58,7 +59,7 @@ export default function ContinueWatching({ currentProfile, type, onResume }) {
         Continuer la lecture
       </h2>
       <div className="cw-scroll-container">
-        {history.map((item) => {
+        {rows.map((item) => {
           const content = item.content;
           const episode = item.episode;
           const progressPercent = content.type === 'VIDEO' ? Math.min(100, (item.progressSeconds / 7200) * 100) : Math.min(100, (item.progressSeconds / 300) * 100); // estimation basique

@@ -17,6 +17,17 @@ class DjelisonScreen extends StatefulWidget {
 
 class _DjelisonScreenState extends State<DjelisonScreen> {
   List<ContentModel> _contents = [];
+  Map<String, List<String>> _categories = {};
+  static const _sections = {
+    'sons': ('Sons', Icons.music_note),
+    'clips': ('Clips', Icons.music_video),
+    'recits': ('Récits', Icons.auto_stories),
+    'podcasts': ('Podcasts', Icons.mic),
+    'live': ('Live', Icons.sensors),
+  };
+  String _section = 'sons';
+  String _category = '';
+  int _revision = 0;
   bool _isLoading = true;
   bool _loadFailed = false;
   bool _isFetchingStream = false;
@@ -35,11 +46,11 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
       });
     }
     try {
-      final contents =
-          await context.read<CatalogRepository>().getContents(type: 'audio');
+      final contents = await context.read<CatalogRepository>().getDjelison();
       if (!mounted) return;
       setState(() {
-        _contents = contents;
+        _contents = contents.tracks;
+        _categories = contents.categories;
         _isLoading = false;
       });
     } catch (_) {
@@ -55,6 +66,7 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
     if (_isFetchingStream) return;
     setState(() => _isFetchingStream = true);
     final repo = context.read<CatalogRepository>();
+    final revision = _revision;
 
     try {
       final profile = context.read<ProfileBloc>().state;
@@ -63,7 +75,9 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
         if (AudioPlayerService.instance.isPlaying) {
           await AudioPlayerService.instance.pause();
         }
-        if (!mounted) return;
+        if (!mounted ||
+            revision != _revision ||
+            context.read<ProfileBloc>().state != profile) return;
         context.push('/player', extra: {
           'youtubeId': selection.youtubeId,
           'contentId': content.id,
@@ -94,7 +108,9 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
         }),
       );
       final tracks = resolved.whereType<AudioTrack>().toList();
-      if (!mounted || context.read<ProfileBloc>().state != profile) return;
+      if (!mounted ||
+          revision != _revision ||
+          context.read<ProfileBloc>().state != profile) return;
       final startIndex = selection.indexIn(tracks.map((t) => t.contentId));
 
       await AudioPlayerService.instance
@@ -114,10 +130,25 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
     }
   }
 
-  List<ContentModel> _visible(ProfileState profile) =>
-      profile is ProfileReady && (profile.selected?.isChild ?? false)
-          ? _contents.where((c) => isKidsFriendly(c.ageRating)).toList()
-          : _contents;
+  List<ContentModel> _visible(ProfileState profile) {
+    final kids =
+        profile is ProfileReady && (profile.selected?.isChild ?? false);
+    return _contents.where((track) {
+      final section = track.section ??
+          ((track.youtubeId?.isNotEmpty ?? false) ? 'clips' : 'sons');
+      return (!kids || isKidsFriendly(track.ageRating)) &&
+          section == _section &&
+          (_category.isEmpty || track.subcategory == _category);
+    }).toList();
+  }
+
+  void _select(String section, [String category = '']) {
+    setState(() {
+      _revision++;
+      _section = section;
+      _category = category;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,190 +168,105 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
     }
     final visible = _visible(context.watch<ProfileBloc>().state);
 
-    final horizontalItems = visible.take(6).toList();
-
-    return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Audio banner
-          _buildBanner(context),
-
-          const SizedBox(height: 24),
-
-          if (horizontalItems.isNotEmpty)
-            _buildHorizontalAlbums(
-              context,
-              title: "Podcasts & Récits Audio",
-              items: horizontalItems,
-            ),
-
-          const SizedBox(height: 24),
-
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "DjeliSon - Catalogue",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          if (visible.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
-              child: Text(
-                "Aucun contenu audio disponible pour l'instant.",
-                style: TextStyle(color: Colors.white38, fontSize: 13),
-              ),
-            )
-          else
-            ...visible.map((content) => _buildTrackItem(context, content)),
-
-          const SizedBox(height: 32),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBanner(BuildContext context) {
-    return Container(
-      height: 180,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(
-          colors: [AppTheme.accentCrimson, AppTheme.secondaryOrange],
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            const Text(
-              "DjeliSon Audio",
-              style: TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              "Musique, podcasts et récits d'Afrique de l'Ouest",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHorizontalAlbums(
-    BuildContext context, {
-    required String title,
-    required List<ContentModel> items,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final (label, icon) = _sections[_section]!;
+    return ListView(
+      padding: const EdgeInsets.only(top: 8, bottom: 40),
       children: [
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+              color: AppTheme.darkSurface,
+              borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            for (final entry in _sections.entries)
+              Expanded(
+                  child: _sectionButton(
+                      entry.key, entry.value.$1, entry.value.$2)),
+          ]),
+        ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0),
-          child: Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 18),
+          child: Wrap(spacing: 7, runSpacing: 4, children: [
+            for (final category in ['', ...?_categories[_section]])
+              ChoiceChip(
+                showCheckmark: false,
+                label: Text(category.isEmpty ? 'Tout' : category),
+                selected: category == _category,
+                onSelected: (_) => _select(_section, category),
+                selectedColor: AppTheme.primaryGold.withValues(alpha: .14),
+                side: BorderSide(
+                    color: category == _category
+                        ? AppTheme.primaryGold
+                        : Colors.white24),
+                labelStyle: TextStyle(
+                    color: category == _category
+                        ? AppTheme.primaryGold
+                        : Colors.white),
+                shape: const StadiumBorder(),
+                visualDensity: VisualDensity.compact,
+              ),
+          ]),
         ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 160,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return GestureDetector(
-                onTap: () => _playContent(item),
-                child: Container(
-                  width: 110,
-                  margin: EdgeInsets.only(
-                    left: index == 0 ? 16 : 8,
-                    right: index == items.length - 1 ? 16 : 0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppTheme.darkSurface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white10),
-                            image: item.posterUrl != null
-                                ? DecorationImage(
-                                    image: NetworkImage(item.posterUrl!),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null,
-                          ),
-                          child: item.posterUrl == null
-                              ? const Center(
-                                  child: Icon(
-                                    Icons.headphones,
-                                    color: Colors.grey,
-                                    size: 32,
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                      Text(
-                        item.categoryName ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(_category.isEmpty ? label : '$label · $_category',
+              style:
+                  const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         ),
+        const SizedBox(height: 10),
+        if (visible.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 38),
+            child: Column(children: [
+              Icon(icon, size: 38, color: AppTheme.primaryGold),
+              const SizedBox(height: 12),
+              Text(
+                  _section == 'live'
+                      ? 'Aucun direct pour le moment.'
+                      : 'Aucun titre dans cette catégorie pour le moment.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70)),
+              if (_category.isNotEmpty)
+                TextButton(
+                    onPressed: () => _select(_section),
+                    child: const Text('Tout afficher')),
+            ]),
+          )
+        else
+          ...visible.map((track) => _buildTrackItem(context, track)),
       ],
+    );
+  }
+
+  Widget _sectionButton(String id, String label, IconData icon) {
+    final selected = id == _section;
+    final color = selected ? Colors.black : Colors.white70;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppTheme.primaryGold : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: () => _select(id),
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 10),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: color, size: 21),
+              const SizedBox(height: 4),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: color))),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 
@@ -373,7 +319,10 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
                     ),
                   ),
                   Text(
-                    content.categoryName ?? "DjeliSon Audio",
+                    content.subcategory == null ||
+                            content.subcategory == 'Autres'
+                        ? _sections[_section]!.$1
+                        : content.subcategory!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -384,7 +333,7 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
                 ],
               ),
             ),
-            if (durationMin != null)
+            if (durationMin != null && durationMin > 0)
               Text(
                 '$durationMin min',
                 style: const TextStyle(color: Colors.grey, fontSize: 12),

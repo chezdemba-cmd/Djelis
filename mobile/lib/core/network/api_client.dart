@@ -20,7 +20,7 @@ class ApiClient {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         'X-App-Platform': 'flutter-${defaultTargetPlatform.name.toLowerCase()}',
-        'X-App-Version': '1.0.0',
+        'X-App-Version': '1.0.1',
       },
     ));
 

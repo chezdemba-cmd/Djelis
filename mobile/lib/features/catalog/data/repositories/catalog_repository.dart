@@ -15,6 +15,25 @@ class CatalogRepository {
     return FeaturedCatalogModel.fromJson(data);
   }
 
+  Future<({List<ContentModel> tracks, Map<String, List<String>> categories})>
+      getDjelison() async {
+    final response = await _api.get<Map<String, dynamic>>(
+      '/catalogue/contents',
+      queryParameters: {'type': 'audio', 'limit': 50},
+    );
+    final sections = (response['sections'] as List?) ?? const [];
+    return (
+      tracks: (response['data'] as List)
+          .map((item) => ContentModel.fromJson(item as Map<String, dynamic>))
+          .toList(),
+      categories: {
+        for (final section in sections)
+          section['id'] as String:
+              List<String>.from(section['categories'] as List),
+      },
+    );
+  }
+
   Future<List<ContentModel>> getContents({
     String? type,
     String? categoryId,

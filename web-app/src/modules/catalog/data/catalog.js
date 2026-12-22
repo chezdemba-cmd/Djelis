@@ -12,12 +12,12 @@ async function loadCollection(section) {
   const data = await res.json();
   const contents = data?.[section]?.contents;
   if (!Array.isArray(contents)) throw new Error('Catalogue invalide');
-  return contents;
+  return data[section];
 }
 
 export async function getCatalog() {
   if (LAUNCH_MODE) return [];
-  const contents = await loadCollection('djaasoo');
+  const { contents } = await loadCollection('djaasoo');
   return contents.map(item => ({
     id: item.id,
     contentId: item.id,
@@ -215,23 +215,42 @@ export async function searchCatalog(query, { page = 1, limit = 20 } = {}) {
 }
 
 export async function getAudioCatalog() {
-  const contents = await loadCollection('djelison');
-  return contents.map(item => ({
-    id: item.id,
-    contentId: item.id,
-    title: item.title,
-    artist: item.creator?.displayName || "",
-    type: "AUDIO",
-    age: item.ageRating || "G",
-    coverKey: item.thumbnailUrl || item.youtubeId || item.youtube_id,
-    category: (item.genre?.slug === 'musique' || item.genre?.name?.toLowerCase().includes('musique')) ? 'music' : 'podcasts',
-    genre: item.genre?.name || "Musique",
-    tag: item.category?.name || "Audio",
-    year: item.publishedAt ? new Date(item.publishedAt).getFullYear().toString() : "2026",
-    image: coverFor(item),
-    requiresPlaybackToken: Boolean(item.requiresPlaybackToken),
-    audioUrl: item.requiresPlaybackToken ? null : item.audioUrl || null,
-    youtubeId: item.youtubeId || item.youtube_id || null,
-    isClip: Boolean(item.youtubeId || item.youtube_id),
-  }));
+  return (await getDjelisonLibrary()).tracks;
+}
+
+// Ancienne réponse conservée pendant une rotation du cache du catalogue.
+const legacySections = [
+  ["sons", "Sons"], ["clips", "Clips"], ["recits", "Récits"],
+  ["podcasts", "Podcasts"], ["live", "Live"],
+].map(([id, label]) => ({ id, label, categories: [] }));
+
+export async function getDjelisonLibrary() {
+  const data = await loadCollection('djelison');
+  const sections = data.sections?.length ? data.sections : legacySections;
+  const tracks = data.contents.map(item => {
+    const youtubeId = item.youtubeId || item.youtube_id || null;
+    const fallback = item.genre?.slug === "podcasts" ? "podcasts" : youtubeId ? "clips" : "sons";
+    const section = sections.find(s => s.id === item.section) || sections.find(s => s.id === fallback) || sections[0];
+    const subcategory = item.subcategory || "Autres";
+    return {
+      id: item.id,
+      contentId: item.id,
+      title: item.title,
+      artist: item.creator?.displayName || "",
+      type: "AUDIO",
+      age: item.ageRating || "G",
+      coverKey: item.thumbnailUrl || item.youtubeId || item.youtube_id,
+      section: section.id,
+      subcategory,
+      genre: subcategory !== "Autres" ? subcategory : section.label,
+      tag: [section.label, subcategory !== "Autres" && subcategory].filter(Boolean).join(" · "),
+      year: item.publishedAt ? new Date(item.publishedAt).getFullYear().toString() : "2026",
+      image: coverFor(item),
+      requiresPlaybackToken: Boolean(item.requiresPlaybackToken),
+      audioUrl: item.requiresPlaybackToken ? null : item.audioUrl || null,
+      youtubeId,
+      isClip: section.id === "clips",
+    };
+  });
+  return { sections, tracks };
 }

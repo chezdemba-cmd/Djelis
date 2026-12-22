@@ -4,6 +4,10 @@ Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le
 
 ## Vérifications du 22 décembre 2026
 
+Les contrôles DjeliSon couvrent les cinq rubriques du web et de Flutter, la remise à zéro du filtre en changeant de rubrique, les titres interdits au profil Jeunesse et la distinction entre Concerts et Émissions dans Live. Les directs des tests utilisent des données fictives. Les huit fiches musicales existantes restent à classer par genre dans l’administration.
+
+Les 129 tests du backend et les 12 tests sur PostgreSQL couvrent notamment les anciennes fiches, la publication d’un lien YouTube Live et le reclassement. Un couple rubrique et catégorie invalide est refusé. Un visiteur ou un compte ordinaire ne peut pas modifier le classement.
+
 La page publique de suppression renvoie vers la commande du profil. Le test Chromium utilise un serveur local et vérifie l’annulation sans requête, le refus 403, puis la fermeture de session et le retrait du profil local après succès. Aucun compte de production n’a été supprimé.
 
 Les pages d’information décrivent la disponibilité réelle au lancement, le lecteur YouTube intégré et les effets de la suppression dans la base active. Les dates d’expiration des codes et liens ne fixent aucune durée d’archivage. Avant ouverture commerciale, confirmer les durées applicables aux paiements, journaux et sauvegardes, la rotation des copies, les coordonnées du responsable et le traitement des demandes par courriel sous 48 heures.

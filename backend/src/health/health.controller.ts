@@ -29,7 +29,7 @@ export class HealthController {
    * instance non fonctionnelle.
    */
   @Get()
-  @Header("X-Djelis-Release", "2026-12-21.1")
+  @Header("X-Djelis-Release", "2026-12-22.1")
   async check() {
     const startedAt = Date.now();
     let database: "up" | "down" = "down";

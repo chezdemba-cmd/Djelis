@@ -1,0 +1,68 @@
+.controls {
+  margin: clamp(14px, 2vw, 26px) clamp(4px, 2vw, 30px) 24px;
+  display: grid;
+  gap: 18px;
+}
+.sections, .categories { display: flex; align-items: center; }
+.sections {
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  padding: 6px;
+  background: #19191d;
+  border: 1px solid #ffffff20;
+  border-radius: 40px;
+  box-shadow: 0 8px 26px #0004;
+}
+.categories { gap: 8px; flex-wrap: wrap; }
+.controls button, .empty button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 600;
+  color: #c1c1c8;
+  background: transparent;
+  border: none;
+  border-radius: 26px;
+  transition: color .18s, background-color .18s;
+}
+.sections button { padding: 12px clamp(14px, 1.8vw, 28px); gap: 8px; font-size: 16px; }
+.sections button span { font-size: 21px; }
+.categories button, .empty button {
+  padding: 8px 16px;
+  min-height: 38px;
+  font-size: 14px;
+  border: 1px solid #ffffff26;
+}
+.controls button:hover, .empty button:hover { color: white; background: #ffffff10; }
+.controls button:focus-visible, .controls button:global(.tv-focused), .empty button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.sections button[aria-pressed=true] {
+  background: var(--primary-gold, #ffb300);
+  color: #080808;
+  box-shadow: 0 2px 14px #ffb30046;
+}
+.categories button[aria-pressed=true], .empty button {
+  background: #ffb30017;
+  border-color: #ffb300a6;
+  color: #ffc446;
+}
+.title span { color: #ffc446; }
+.empty { padding: clamp(28px, 4vw, 60px) 12px; text-align: center; border-radius: 18px; background: #171719; }
+.empty > span { color: #ffbf30; font-size: 42px; }
+@media (max-width: 790px) {
+  .controls { margin: 10px 0 18px; gap: 14px; }
+  .sections { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 4px; border-radius: 20px; }
+  .sections button { flex-direction: column; border-radius: 16px; padding: 9px 0; gap: 4px; font-size: clamp(11px, 3.25vw, 14px); }
+  .categories { gap: 6px; }
+  .categories button { min-height: 36px; font-size: 13px; padding: 6px 12px; }
+}
+@media (max-width: 360px) {
+  .sections { grid-template-columns: 1fr 1fr 1fr 1.3fr .9fr; }
+  .categories button { padding: 6px 10px; }
+}

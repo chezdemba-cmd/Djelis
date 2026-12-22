@@ -50,10 +50,56 @@ void main() {
             {'id': '2', 'name': 'Junior', 'isChild': true}
           ],
         '/catalogue/contents' => {
+            'sections': [
+              {
+                'id': 'sons',
+                'categories': ['Tradi', 'Rap']
+              },
+              {
+                'id': 'clips',
+                'categories': ['Tradi', 'Rap']
+              },
+              {
+                'id': 'recits',
+                'categories': ['Contes']
+              },
+              {
+                'id': 'podcasts',
+                'categories': ['Culture']
+              },
+              {
+                'id': 'live',
+                'categories': ['Concerts', 'Émissions']
+              },
+            ],
             'data': [
+              {
+                'id': '03',
+                'title': 'Son mandingue',
+                'type': 'audio',
+                'section': 'sons',
+                'subcategory': 'Tradi'
+              },
+              {
+                'id': '04',
+                'title': 'Festival test',
+                'type': 'audio',
+                'section': 'live',
+                'subcategory': 'Concerts',
+                'youtube_id': 'example0003'
+              },
+              {
+                'id': '05',
+                'title': 'Radio test',
+                'type': 'audio',
+                'section': 'live',
+                'subcategory': 'Émissions',
+                'youtube_id': 'example0004'
+              },
               {
                 'id': '01',
                 'title': 'Titre famille',
+                'subcategory': 'Rap',
                 'type': 'audio',
                 'youtube_id': 'example0001',
                 'age_rating': 'G'
@@ -120,9 +166,32 @@ void main() {
     expect(seen, contains('/auth/login'));
 
     await tester.tap(find.text('Junior'));
-    await waitForText('DjeliSon - Catalogue');
+    await waitForText('Son mandingue');
+    Future<void> choose(String label) async {
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('Titre famille'), findsNothing);
+    await choose('Clips');
     expect(find.text('Titre famille'), findsWidgets);
     expect(find.text('Titre adulte'), findsNothing);
+    await choose('Tradi');
+    expect(find.text('Titre famille'), findsNothing);
+    await choose('Rap');
+    expect(find.text('Titre famille'), findsOneWidget);
+    await choose('Récits');
+    expect(find.text('Contes'), findsOneWidget);
+    await choose('Podcasts');
+    expect(find.text('Culture'), findsOneWidget);
+    await choose('Live');
+    expect(find.text('Festival test'), findsOneWidget);
+    expect(find.text('Radio test'), findsOneWidget);
+    await choose('Concerts');
+    expect(find.text('Radio test'), findsNothing);
+    await choose('Émissions');
+    expect(find.text('Festival test'), findsNothing);
+    expect(find.text('Radio test'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.account_circle_outlined));
     await waitForText('Mon compte');

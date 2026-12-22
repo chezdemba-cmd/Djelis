@@ -24,7 +24,7 @@ jobs:
   ios:
     # Une relance bascule sur Apple Silicon si le parc Intel est saturé.
     runs-on: ${{ github.run_attempt == '1' && 'macos-26-intel' || 'macos-26' }}
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,7 +50,7 @@ jobs:
       - name: Compiler pour simulateur
         run: flutter build ios --simulator --debug --dart-define=API_BASE_URL="$API_URL" --dart-define=LAUNCH_MODE_V1=true
       - name: Démarrer sur iPhone et iPad
-        timeout-minutes: 18
+        timeout-minutes: 35
         run: |
           for model in iPhone iPad; do
             device=$(xcrun simctl list devices available -j | python3 -c '

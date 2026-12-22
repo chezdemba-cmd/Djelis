@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import '@/modules/admin/admin.css';
+import { DjelisonFields, EditClassification } from './DjelisonFields';
 import { authHeader } from '@/shared/auth/authClient';
 
 export default function AdminScreen({ onBack }) {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [sections, setSections] = useState([]);
   const [contents, setContents] = useState([]);
   const [stats, setStats] = useState({ users: 0, activeSubs: 0, videos: 0, audios: 0 });
   const [isUploading, setIsUploading] = useState(false);
@@ -61,6 +63,7 @@ export default function AdminScreen({ onBack }) {
   const [uploadData, setUploadData] = useState({
     title: '',
     type: 'Film',
+    section: '',
     category: '',
     customCategory: '',
     synopsis: '',
@@ -82,6 +85,12 @@ export default function AdminScreen({ onBack }) {
       });
       if (statsRes.ok) {
         setStats(await statsRes.json());
+      }
+
+      const sectionRes = await fetch(`${baseUrl}/api/v1/admin/djelison/sections`, { headers: await authHeaders() });
+      if (sectionRes.ok) {
+        const options = await sectionRes.json();
+        if (Array.isArray(options)) setSections(options);
       }
 
       // Fetch Contents
@@ -140,6 +149,9 @@ export default function AdminScreen({ onBack }) {
     }
   };
 
+  const isDjelison = uploadData.type === 'Audio / Podcast';
+  const youtubeOnly = isDjelison && ['clips', 'live'].includes(uploadData.section);
+
   const handleUploadSubmit = async (e) => {
     e.preventDefault();
     const isYoutube = uploadData.sourceMode === 'youtube';
@@ -186,6 +198,7 @@ export default function AdminScreen({ onBack }) {
         body: JSON.stringify({
           title: uploadData.title,
           type: uploadData.type,
+          ...(uploadData.type === 'Audio / Podcast' ? { section: uploadData.section } : {}),
           category: uploadData.category === 'autre' ? uploadData.customCategory : uploadData.category,
           synopsis: uploadData.synopsis,
           publishedAtStart: uploadData.publishedAtStart || undefined,
@@ -288,7 +301,14 @@ export default function AdminScreen({ onBack }) {
                 return (
                   <tr key={c.id} style={{ borderBottom: '1px solid #333' }}>
                     <td style={{ padding: '12px 8px', fontWeight: 'bold' }}>{c.title}</td>
-                    <td style={{ padding: '12px 8px' }}>{c.type}</td>
+                    <td style={{ padding: '12px 8px' }}>
+                      {c.type !== 'AUDIO' ? c.type : (
+                        <EditClassification item={c} sections={sections} onSaved={(id, value) =>
+                          setContents(items => items.map(item => item.id === id
+                            ? { ...item, section: value.section, subcategory: value.category } : item))}
+                        />
+                      )}
+                    </td>
                     <td style={{ padding: '12px 8px', color: isScheduled ? '#ffb300' : 'white' }}>
                       {c.publishedAtStart || c.publishedAt} {isScheduled && "(Planifié)"}
                     </td>
@@ -327,7 +347,7 @@ export default function AdminScreen({ onBack }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
               <label>Source du média</label>
               <div style={{ display: 'flex', gap: '10px' }}>
-                <button type="button" className={`pill-btn ${uploadData.sourceMode === 'upload' ? 'active' : ''}`} onClick={() => setUploadData({ ...uploadData, sourceMode: 'upload' })}>
+                <button type="button" disabled={youtubeOnly} className={`pill-btn ${uploadData.sourceMode === 'upload' ? 'active' : ''}`} onClick={() => setUploadData({ ...uploadData, sourceMode: 'upload' })}>
                   Fichier (MP4 / MP3)
                 </button>
                 <button type="button" className={`pill-btn ${uploadData.sourceMode === 'youtube' ? 'active' : ''}`} onClick={() => setUploadData({ ...uploadData, sourceMode: 'youtube' })}>
@@ -363,33 +383,31 @@ export default function AdminScreen({ onBack }) {
             <div className="admin-form-row">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', flex: 1 }}>
                 <label>Type de Contenu</label>
-                <select value={uploadData.type} onChange={e => setUploadData({...uploadData, type: e.target.value, category: ''})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }}>
+                <select aria-label="Type de contenu" value={uploadData.type} onChange={e => setUploadData({...uploadData, type: e.target.value, section: '', category: ''})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }}>
                   <option value="Film">Film</option>
                   <option value="Série">Série</option>
-                  <option value="Audio / Podcast">Audio / Podcast</option>
+                  <option value="Audio / Podcast">DjeliSon</option>
                 </select>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', flex: 1 }}>
-                <label>Catégorie / Genre</label>
-                <select value={uploadData.category} onChange={e => setUploadData({...uploadData, category: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }} required>
-                  <option value="" disabled>Sélectionnez une catégorie...</option>
-                  {uploadData.type === 'Audio / Podcast' ? (
-                    <>
-                      <option value="musique">Musique</option>
-                      <option value="podcasts">Podcasts & Contes</option>
-                    </>
-                  ) : (
-                    <>
-                      <option value="cinema">Cinéma & Films</option>
-                      <option value="theatre">Théâtre</option>
-                      <option value="docs">Documentaire</option>
-                    </>
-                  )}
-                  <option value="autre">Autre...</option>
-                </select>
-              </div>
+              {isDjelison ? (
+                <DjelisonFields sections={sections} value={uploadData} onChange={next => setUploadData(prev => ({
+                  ...prev, ...next,
+                  ...(['clips', 'live'].includes(next.section) ? { sourceMode: 'youtube' } : {}),
+                }))} />
+              ) : (
+                <label className="admin-genre">Catégorie / Genre
+                  <select value={uploadData.category} onChange={e => setUploadData({...uploadData, category: e.target.value})} required>
+                    <option value="" disabled>Sélectionnez une catégorie...</option>
+                    <option value="cinema">Cinéma & Films</option>
+                    <option value="theatre">Théâtre</option>
+                    <option value="docs">Documentaire</option>
+                    <option value="autre">Autre...</option>
+                  </select>
+                </label>
+              )}
             </div>
 
+            {youtubeOnly && <small>Ajoutez le lien YouTube {uploadData.section === "live" ? "du direct" : "du clip"} dans le champ ci-dessus.</small>}
             {uploadData.category === 'autre' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
                 <label>Précisez votre catégorie</label>

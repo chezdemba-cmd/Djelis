@@ -36,6 +36,14 @@ Dans Coolify, raccorder les applications web et API à cette branche validée. A
 
 En cas d’incident, suspendre les déploiements, conserver les volumes et vérifier la compatibilité des migrations avant le retour à une révision stable. Préférer un commit d’annulation sur `main` suivi des contrôles habituels.
 
+## Rubriques DjeliSon
+
+L’API Nest définit les rubriques Sons, Clips, Récits, Podcasts et Live dans `catalog/djelison.ts`. Un titre reste de type `AUDIO` pour DjeliSon. Le champ `section` indique sa rubrique et `subcategory` son classement éditorial. Le lecteur dépend du support. Un concert lié à YouTube utilise le lecteur intégré. La disponibilité du direct dépend du diffuseur.
+
+Le web lit `djelison.sections` dans `/catalog/home`. Flutter lit `sections` dans `/catalogue/contents?type=audio`. Les deux clients filtrent les titres reçus en fonction du profil, de la rubrique et de la catégorie. Le premier chargement porte sur les 50 derniers titres. Prévoir une pagination par rubrique pour un catalogue plus vaste.
+
+L’administration utilise les exports de `catalog/public` pour valider les couples rubrique et catégorie puis renseigne le genre du contenu. Cette opération conserve son identifiant, ses médias et ses droits. Les anciennes fiches restent lisibles sans migration. Les liens musicaux YouTube apparaissent dans Clips et les autres titres musicaux dans Sons. Les genres inconnus apparaissent dans Autres.
+
 ## Client web
 
 L’accueil public charge une sélection de DjeliSon via `@/modules/catalog/data`. Une panne de la sélection laisse les liens de compte accessibles. Les fichiers de police et les icônes sont servis par Next. L’optimisation des images distantes est limitée aux pochettes de l’API et aux miniatures des clips YouTube. L’ajout à l’écran d’accueil ouvre le site en ligne.

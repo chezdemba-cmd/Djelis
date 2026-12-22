@@ -98,7 +98,7 @@ export function TrackGrid({ items, library }) {
                 <span aria-hidden="true" className="material-icons-round">play_arrow</span>
               </span>
               <strong>{item.title}</strong>
-              <span>{item.artist || (item.youtubeId ? "Clip" : item.type?.toUpperCase() === "AUDIO" ? "Audio" : "Vidéo")}</span>
+              <span>{item.artist || (typeof item.genre === "string" && item.genre) || (item.youtubeId ? "Clip" : item.type?.toUpperCase() === "AUDIO" ? "Audio" : "Vidéo")}</span>
             </button>
             <button type="button" className={styles.save} aria-pressed={favorite}
               aria-label={`${favorite ? "Retirer des favoris" : "Ajouter aux favoris"} · ${item.title}`}

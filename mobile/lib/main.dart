@@ -64,7 +64,7 @@ Future<void> main() async {
       await SentryFlutter.init((o) {
         o.dsn = config.sentryDsn;
         o.environment = config.environment;
-        o.release = 'djelis_mobile@1.0.0+1';
+        o.release = 'djelis_mobile@1.0.1+2';
         o.tracesSampleRate = 0.0; // pas de tracing perf pour le lancement
         o.sendDefaultPii = false; // aucune donnée personnelle envoyée
       });

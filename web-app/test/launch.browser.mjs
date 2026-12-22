@@ -9,7 +9,22 @@ const api = "http://localhost:3001";
 const clip = { id: "clip", type: "AUDIO", title: "Test Musique", youtubeId: "testVideo01", ageRating: "G" };
 const audio = { id: "audio", type: "AUDIO", title: "Test Audio", genre: { name: "Musique" }, requiresPlaybackToken: true };
 const adult = { ...clip, id: "adult", title: "Test Adulte", ageRating: "18+" };
-const catalog = [clip, audio, adult];
+const sections = [
+  ["sons", "Sons", ["Tradi", "Rap", "Afrobeat", "Mandé", "Reggae", "Gospel", "Autres"]],
+  ["clips", "Clips", ["Tradi", "Rap", "Afrobeat", "Mandé", "Reggae", "Gospel", "Autres"]],
+  ["recits", "Récits", ["Contes", "Légendes", "Histoire", "Témoignages", "Autres"]],
+  ["podcasts", "Podcasts", ["Culture", "Société", "Interviews", "Actualité", "Sport", "Autres"]],
+  ["live", "Live", ["Concerts", "Émissions", "Festivals", "Débats", "Conférences", "Autres"]],
+].map(([id, label, categories]) => ({ id, label, categories }));
+const catalog = [
+  { ...clip, section: "clips", subcategory: "Rap" },
+  { ...audio, section: "sons", subcategory: "Tradi" },
+  adult,
+  { ...audio, id: "recit", title: "Test Conte", section: "recits", subcategory: "Contes" },
+  { ...clip, id: "podcast", title: "Test Culture", section: "podcasts", subcategory: "Culture" },
+  { ...clip, id: "concert", title: "Test Concert", section: "live", subcategory: "Concerts", youtubeId: "testVideo02" },
+  { ...clip, id: "show", title: "Test Radio", section: "live", subcategory: "Émissions", youtubeId: "testVideo03" },
+];
 
 function listen(server, port) {
   return new Promise((resolve, reject) => {
@@ -42,7 +57,7 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
       res.end(JSON.stringify(payload));
     };
 
-    if (pathname.endsWith("/catalog/home")) return send({ djelison: { contents: catalog } });
+    if (pathname.endsWith("/catalog/home")) return send({ djelison: { sections, contents: catalog } });
     if (pathname.endsWith("/auth/register")) {
       const payload = { role: "USER", exp: Math.floor(Date.now() / 1000) + 600 };
       access = "local." + Buffer.from(JSON.stringify(payload)).toString("base64url") + ".test";
@@ -120,7 +135,39 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await page.locator("button[type=submit]").click();
   await button("Principal").click();
   await nav("djelison");
+  await button("Lire Test Audio").waitFor();
+  const tabs = page.getByRole("group", { name: "Rubriques DjeliSon" });
+  assert.equal(await tabs.getByRole("button").count(), 5);
+  for (const width of [320, 390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.ok(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
+      [...el.querySelectorAll("button")].every(b => b.scrollWidth <= b.clientWidth + 1)));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await button("Lire Test Musique").count(), 0);
+  await button("Rap").click();
+  await button("Tout afficher").click();
+  await button("Tradi").click();
+  await button("Lire Test Audio").waitFor();
+  await button("Récits").click();
+  await button("Contes").click();
+  await button("Lire Test Conte").waitFor();
+  await button("Podcasts").click();
+  await button("Culture").click();
+  await button("Lire Test Culture").waitFor();
+  await button("Live").click();
+  assert.equal(await button("Tout").getAttribute("aria-pressed"), "true");
+  await button("Concerts").click();
+  await button("Lire Test Concert").waitFor();
+  assert.equal(await button("Lire Test Radio").count(), 0);
+  await button("Émissions").click();
+  await button("Lire Test Radio").click();
+  assert.match(await page.locator("iframe").getAttribute("src"), /embed\/testVideo03\?/);
+  await button("Fermer le lecteur").click();
+  await button("Clips").click();
+  await button("Rap").click();
   await button("Lire Test Musique").waitFor();
+  await button("Tout").click();
   await page.setViewportSize({ width: 1280, height: 800 });
   const prev = await page.locator(".carousel-nav-btn.prev").boundingBox();
   const title = await page.locator(".hero-carousel-title").boundingBox();
@@ -175,6 +222,7 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await page.getByText("Changer de profil", { exact: false }).click();
   await button("Junior Jeunesse").or(button("Jeunesse Junior")).first().click();
   await nav("djelison");
+  await button("Clips").click();
   await button("Lire Test Musique").waitFor();
   assert.equal(await button("Lire Test Adulte").count(), 0);
   await nav("search");

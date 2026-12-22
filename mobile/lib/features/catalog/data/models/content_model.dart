@@ -11,6 +11,8 @@ class ContentModel extends Equatable {
   final String type;
   final String? categoryId;
   final String? categoryName;
+  final String? section;
+  final String? subcategory;
   final int? durationMin;
   final int? releaseYear;
   final String ageRating;
@@ -30,6 +32,8 @@ class ContentModel extends Equatable {
     required this.type,
     this.categoryId,
     this.categoryName,
+    this.section,
+    this.subcategory,
     this.durationMin,
     this.releaseYear,
     this.ageRating = 'all',
@@ -52,6 +56,8 @@ class ContentModel extends Equatable {
       type: json['type'] as String? ?? 'film',
       categoryId: json['category_id'] as String?,
       categoryName: (json['category'] as Map?)?['name'] as String?,
+      section: json['section'] as String?,
+      subcategory: json['subcategory'] as String?,
       durationMin: json['duration_min'] as int?,
       releaseYear: json['release_year'] as int?,
       ageRating: json['age_rating'] as String? ?? 'all',
@@ -75,6 +81,8 @@ class ContentModel extends Equatable {
       'youtube_id': youtubeId,
       'type': type,
       'category_id': categoryId,
+      'section': section,
+      'subcategory': subcategory,
       'category': categoryName != null ? {'name': categoryName} : null,
       'duration_min': durationMin,
       'release_year': releaseYear,
@@ -88,7 +96,7 @@ class ContentModel extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, title, type];
+  List<Object?> get props => [id, title, type, section, subcategory];
 }
 
 class EpisodeModel extends Equatable {

@@ -1,47 +1,72 @@
 import { useState } from "react";
-import { getAudioCatalog, visibleToProfile } from "../data/catalog";
+import { getDjelisonLibrary, visibleToProfile } from "../data/catalog";
 import { useCatalog, CatalogNotice } from "./useCatalog";
 import { TrackGrid } from "./MediaLibrary";
 import ContinueWatching from "./ContinueWatching";
 import HeroCarousel from "./HeroCarousel";
 import styles from "./library.module.css";
+import filters from "./DjelisonScreen.module.css";
+
+const icons = { sons: "music_note", clips: "music_video", recits: "auto_stories", podcasts: "mic", live: "sensors" };
+const empty = {
+  sons: "Aucun son pour le moment.",
+  clips: "Aucun clip pour le moment.",
+  recits: "Aucun récit pour le moment.",
+  podcasts: "Aucun podcast pour le moment.",
+  live: "Aucun direct pour le moment.",
+};
 
 export default function DjelisonScreen({ currentProfile, library }) {
-  const [activeTab, setActiveTab] = useState("music");
-  const { items, isLoading, failed, retry } = useCatalog(getAudioCatalog);
-  const catalog = items.filter(item => visibleToProfile(item, currentProfile));
+  const [selection, select] = useState({ section: "sons", category: "" });
+  const { items, isLoading, failed, retry } = useCatalog(getDjelisonLibrary);
 
-  if (isLoading || failed || !catalog.length) {
+  if (isLoading || failed) {
     return <CatalogNotice isLoading={isLoading} failed={failed} retry={retry} />;
   }
 
-  const tabs = [
-    { id: "music", label: "Musique et clips", icon: "music_note" },
-    { id: "podcasts", label: "Podcasts et récits", icon: "mic" },
-  ];
-  const tracks = catalog.filter(item => (item.isClip ? "music" : item.category) === activeTab);
+  const section = items.sections.find(s => s.id === selection.section) || items.sections[0];
+  const category = selection.category;
+  const collection = items.tracks.filter(item =>
+    item.section === section.id && visibleToProfile(item, currentProfile));
+  const tracks = category ? collection.filter(item => item.subcategory === category) : collection;
+  const selectCategory = value => select({ section: section.id, category: value });
 
   return (
-    <section className="screen-tab active">
-      <ContinueWatching currentProfile={currentProfile} type="AUDIO" onResume={library.play} />
-      <div className="djelison-tabs-container">
-        <div className="djelison-tabs">
-          {tabs.map(tab => (
-            <button key={tab.id} type="button" aria-pressed={activeTab === tab.id}
-              className={`djelison-tab-btn tv-focusable ${activeTab === tab.id ? "active" : ""}`}
-              onClick={() => setActiveTab(tab.id)}>
-              <span aria-hidden="true" className="material-icons-round">{tab.icon}</span>
-              <span>{tab.label}</span>
+    <section className="screen-tab active" aria-label="DjeliSon">
+      <div className={filters.controls}>
+        <div className={filters.sections} role="group" aria-label="Rubriques DjeliSon">
+          {items.sections.map(tab => (
+            <button type="button" className="tv-focusable" key={tab.id}
+              aria-pressed={section.id === tab.id}
+              onClick={() => select({ section: tab.id, category: "" })}>
+              <span aria-hidden="true" className="material-icons-round">{icons[tab.id]}</span>
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className={filters.categories} role="group" aria-label={`Catégories · ${section.label}`}>
+          {["", ...section.categories].map(value => (
+            <button type="button" className="tv-focusable" key={value}
+              aria-pressed={category === value} onClick={() => selectCategory(value)}>
+              {value || "Tout"}
             </button>
           ))}
         </div>
       </div>
-      {tracks.length > 0 && <HeroCarousel key={activeTab} items={tracks} onPlay={library.play} mediaType="audio" />}
+      <ContinueWatching currentProfile={currentProfile} type="AUDIO" onResume={library.play}
+        visibleIds={new Set(tracks.map(track => track.id))} />
+      {tracks.length > 0 && <HeroCarousel key={section.id + category} items={tracks} onPlay={library.play} mediaType="audio" />}
       <div className={styles.section}>
-        <h2>{activeTab === "music" ? "Morceaux et clips" : "Podcasts et récits"}</h2>
-        {tracks.length > 0
-          ? <TrackGrid items={tracks} library={library} />
-          : <p role="status">Aucun titre dans cette rubrique pour le moment.</p>}
+        <h2 className={filters.title} aria-live="polite">
+          {section.label}{category && <span> · {category}</span>}
+        </h2>
+        {tracks.length > 0 ? <TrackGrid items={tracks} library={library} /> : (
+          <div className={filters.empty}>
+            <span className="material-icons-round" aria-hidden="true">{icons[section.id]}</span>
+            <p role="status">{category && section.id !== "live" ? "Aucun titre dans cette catégorie pour le moment." : empty[section.id]}</p>
+            {category && <button type="button" onClick={() => selectCategory("")}>Tout afficher</button>}
+          </div>
+        )}
       </div>
     </section>
   );

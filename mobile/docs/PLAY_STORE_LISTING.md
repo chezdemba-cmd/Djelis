@@ -29,9 +29,9 @@ Ce document contient le brouillon de fiche Play Store pour la V1 de lancement :
 >
 > Djeli’S — Racines. Récits. Réalité.
 
-## Notes de version 1.0.0
+## Notes de version 1.0.1
 
-> Première version de DjeliSon avec le catalogue musical, les profils et le lecteur de clips.
+> Explorez DjeliSon par rubrique et par catégorie. Retrouvez les sons, clips, récits, podcasts et les directs publiés dans Live.
 
 ## Éléments graphiques
 

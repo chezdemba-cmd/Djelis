@@ -19,6 +19,11 @@ export default function LayoutClient({ children }) {
   const pathname = usePathname();
   const accountPage = ["/login", "/register", "/forgot-password", "/reset-password", "/verify-email"].includes(pathname);
 
+  useEffect(() => {
+    // L’onglet sélectionné doit rester visible en arrivant d’une page défilée.
+    if (pathname === "/djelison" && contentRef.current) contentRef.current.scrollTop = 0;
+  }, [pathname]);
+
   // Le contenu défile dans .app-content (pas la fenêtre) : le listener doit
   // être posé sur ce conteneur pour que le header devienne opaque au scroll.
   useEffect(() => {

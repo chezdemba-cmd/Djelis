@@ -162,3 +162,15 @@
   from { transform: translateX(-100%); }
   to { transform: translateX(0); }
 }
+
+.djelison-fields { display: flex; gap: 12px; flex-wrap: wrap; flex: 2; }
+.djelison-fields label, .admin-genre { display: grid; gap: 5px; flex: 1; min-width: 135px; }
+.djelison-fields select, .admin-genre select {
+  color: #fff; background: #111; border: 1px solid #555; border-radius: 6px; padding: 10px; min-width: 0;
+}
+.djelison-classify { min-width: 180px; }
+.djelison-classify button, .djelison-edit {
+  color: #ffc044; background: none; border: 0; cursor: pointer; padding: 8px 8px 8px 0; text-align: left;
+}
+.djelison-edit span, .djelison-classify [role=alert] { display: block; color: #eee; margin-bottom: 4px; }
+.admin-upload-form .pill-btn:disabled { opacity: .48; cursor: not-allowed; }

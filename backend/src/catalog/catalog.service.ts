@@ -3,6 +3,7 @@ import { PrismaService } from "../prisma.service";
 import { ContentType } from "@prisma/client";
 import { stripMediaRefs } from "./media-sanitizer";
 import { coverUrl } from "./volume-media";
+import { classifyAudio, djelisonSections } from "./djelison";
 
 @Injectable()
 export class CatalogService {
@@ -33,6 +34,7 @@ export class CatalogService {
       source: content.youtubeId ? "youtube" : "storage",
       has_media: Boolean(content.trailerCfId || content.youtubeId),
       type: content.type.toLowerCase(),
+      ...(content.type === "AUDIO" && classifyAudio(content)),
       category_id: content.categoryId?.toString(),
       category: content.category ? { name: content.category.name } : null,
       release_year: content.publishedAt
@@ -107,8 +109,12 @@ export class CatalogService {
         contents: djaasooVideos.map(stripMediaRefs),
       },
       djelison: {
-        title: "DjeliSon - Musique & Podcasts",
-        contents: djelisonAudios.map(stripMediaRefs),
+        title: "DjeliSon",
+        sections: djelisonSections,
+        contents: djelisonAudios.map((item) => ({
+          ...stripMediaRefs(item),
+          ...classifyAudio(item),
+        })),
       },
     };
   }
@@ -132,7 +138,12 @@ export class CatalogService {
             isActive: true,
             rightsTerritories: territoryFilter,
           },
-          include: { creator: true, category: true, episodes: true },
+          include: {
+            creator: true,
+            category: true,
+            genre: true,
+            episodes: true,
+          },
         });
 
     const djaasooVideos = this.launchMode
@@ -145,7 +156,12 @@ export class CatalogService {
           },
           take: 10,
           orderBy: { createdAt: "desc" },
-          include: { creator: true, category: true, episodes: true },
+          include: {
+            creator: true,
+            category: true,
+            genre: true,
+            episodes: true,
+          },
         });
 
     const djelisonAudios = await this.prisma.content.findMany({
@@ -156,7 +172,7 @@ export class CatalogService {
       },
       take: 10,
       orderBy: { createdAt: "desc" },
-      include: { creator: true, category: true, episodes: true },
+      include: { creator: true, category: true, genre: true, episodes: true },
     });
 
     return {
@@ -167,7 +183,7 @@ export class CatalogService {
           contents: djaasooVideos.map((v) => this.mapContentToMobile(v)),
         },
         {
-          title: "Podcasts & Contes",
+          title: "DjeliSon",
           contents: djelisonAudios.map((a) => this.mapContentToMobile(a)),
         },
       ],
@@ -220,13 +236,14 @@ export class CatalogService {
         skip,
         take: limit,
         orderBy: { createdAt: "desc" },
-        include: { creator: true, category: true, episodes: true },
+        include: { creator: true, category: true, genre: true, episodes: true },
       }),
       this.prisma.content.count({ where: whereClause }),
     ]);
 
     return {
       data: contents.map((c) => this.mapContentToMobile(c)),
+      ...(type?.toLowerCase() === "audio" && { sections: djelisonSections }),
       meta: {
         total,
         page,
@@ -241,6 +258,7 @@ export class CatalogService {
       include: {
         creator: true,
         category: true,
+        genre: true,
         episodes: {
           orderBy: { episodeNumber: "asc" },
         },
@@ -268,12 +286,12 @@ export class CatalogService {
     if (isUuid) {
       content = await this.prisma.content.findUnique({
         where: { id },
-        include: { creator: true, category: true, episodes: true },
+        include: { creator: true, category: true, genre: true, episodes: true },
       });
     } else {
       content = await this.prisma.content.findFirst({
         where: { slug: id },
-        include: { creator: true, category: true, episodes: true },
+        include: { creator: true, category: true, genre: true, episodes: true },
       });
     }
 
@@ -304,7 +322,7 @@ export class CatalogService {
       },
       take: 10,
       orderBy: { createdAt: "desc" },
-      include: { creator: true, category: true, episodes: true },
+      include: { creator: true, category: true, genre: true, episodes: true },
     });
 
     return contents.map((c) => this.mapContentToMobile(c));
@@ -330,7 +348,7 @@ export class CatalogService {
         },
         skip,
         take: limit,
-        include: { creator: true, category: true, episodes: true },
+        include: { creator: true, category: true, genre: true, episodes: true },
       }),
       this.prisma.content.count({
         where: {

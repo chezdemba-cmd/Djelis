@@ -9,6 +9,8 @@ import { PrismaService } from "../prisma.service";
 import * as crypto from "crypto";
 import { SignUploadDto } from "./dto/sign-upload.dto";
 import { CreateContentDto } from "./dto/create-content.dto";
+import { ClassifyAudioDto } from "./dto/classify-audio.dto";
+import { classifyAudio, selectedGenre } from "../catalog/public";
 
 const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "media";
 
@@ -101,11 +103,43 @@ export class AdminService {
   }
 
   async getAllContents() {
-    return this.prisma.content.findMany({
+    const contents = await this.prisma.content.findMany({
       orderBy: { createdAt: "desc" },
-      include: {
-        category: true,
-      },
+      include: { category: true, genre: true },
+    });
+    return contents.map((item) =>
+      item.type === "AUDIO" ? { ...item, ...classifyAudio(item) } : item
+    );
+  }
+
+  private async audioGenre(dto: ClassifyAudioDto, youtubeId: string | null) {
+    const genre = selectedGenre(dto.section, dto.category, youtubeId);
+    const category = await this.prisma.category.findUnique({
+      where: { slug: "djelison" },
+    });
+    if (!category)
+      throw new BadRequestException("La catégorie DjeliSon est absente.");
+    const categoryId = category.id;
+    return this.prisma.genre.upsert({
+      where: { categoryId_name: { categoryId, name: genre.name } },
+      create: { categoryId, ...genre },
+      update: { slug: genre.slug },
+    });
+  }
+
+  async classify(id: string, dto: ClassifyAudioDto) {
+    const item = await this.prisma.content.findUnique({
+      where: { id },
+      select: { type: true, youtubeId: true },
+    });
+    if (!item) throw new NotFoundException("Contenu non trouvé");
+    if (item.type !== "AUDIO")
+      throw new BadRequestException("Contenu hors DjeliSon.");
+    const genre = await this.audioGenre(dto, item.youtubeId);
+    return this.prisma.content.update({
+      where: { id },
+      data: { categoryId: genre.categoryId, genreId: genre.id },
+      select: { id: true },
     });
   }
 
@@ -267,23 +301,22 @@ export class AdminService {
       await this.assertObjectExists(dto.coverPath);
     }
 
-    let genre = await this.prisma.genre.findFirst({
-      where: { slug: dto.category },
-    });
-    if (!genre) {
-      genre = await this.prisma.genre.findFirst();
-    }
-    let category = null;
-    if (genre) {
-      category = await this.prisma.category.findUnique({
-        where: { id: genre.categoryId },
-      });
-    }
-    if (!category) {
-      category = await this.prisma.category.findFirst();
-    }
-
     const contentType = dto.type === "Audio / Podcast" ? "AUDIO" : "VIDEO";
+    if (dto.section !== undefined && contentType !== "AUDIO") {
+      throw new BadRequestException(
+        "Les rubriques DjeliSon sont réservées à l’audio."
+      );
+    }
+    const genre =
+      dto.section !== undefined
+        ? await this.audioGenre(
+            { section: dto.section, category: dto.category },
+            youtubeId
+          )
+        : (await this.prisma.genre.findFirst({
+            where: { slug: dto.category },
+          })) || (await this.prisma.genre.findFirst());
+    if (!genre) throw new BadRequestException("Genre introuvable.");
     const slug =
       dto.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now();
 
@@ -307,8 +340,8 @@ export class AdminService {
         youtubeId: youtubeId,
         // Un contenu YouTube est du gratuit/promo : jamais derrière le péage.
         isPremium: youtubeId ? false : undefined,
-        categoryId: category?.id || 1,
-        genreId: genre?.id || 1,
+        categoryId: genre.categoryId,
+        genreId: genre.id,
         publishedAt: dto.publishedAtStart
           ? new Date(dto.publishedAtStart)
           : new Date(),

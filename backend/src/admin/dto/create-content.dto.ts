@@ -33,6 +33,11 @@ export class CreateContentDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(20)
+  section?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(5000)
   synopsis?: string;
 

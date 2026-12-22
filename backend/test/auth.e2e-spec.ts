@@ -117,6 +117,85 @@ describe("AuthController (e2e)", () => {
     await signed().expect(403);
   });
 
+  it("publie et reclasse un direct DjeliSon uniquement avec le rôle administrateur", async () => {
+    const prisma = app.get(PrismaService);
+    const server = app.getHttpServer();
+    const path = "/api/v1/admin/contents";
+    const auth = `Bearer ${accessToken}`;
+    const where = { email: testUser.email };
+    const category = await prisma.category.upsert({
+      where: { slug: "djelison" },
+      create: { name: "DjeliSon (Audio)", slug: "djelison" },
+      update: {},
+    });
+    const title = "Live de test " + Date.now();
+    const patch = (id: string) =>
+      request(server).patch(`${path}/${id}/classification`);
+    const isLive = { section: "live", category: "Concerts" };
+    const item = {
+      title,
+      type: "Audio / Podcast",
+      youtubeUrl: "https://youtube.com/live/testVideo01",
+      ...isLive,
+    };
+    await patch("absent").send(isLive).expect(401);
+    await patch("absent").set("Authorization", auth).send(isLive).expect(403);
+    await request(server)
+      .post(path)
+      .set("Authorization", auth)
+      .send(item)
+      .expect(403);
+    try {
+      await prisma.user.update({ where, data: { role: "ADMIN" } });
+      const { body: created } = await request(server)
+        .post(path)
+        .set("Authorization", auth)
+        .send(item)
+        .expect(201);
+      expect(created.categoryId).toBe(category.id);
+      const home = async () => {
+        const { body } = await request(server)
+          .get("/api/v1/catalog/home")
+          .expect(200);
+        return body.djelison.contents.find((c) => c.id === created.id);
+      };
+      expect(await home()).toMatchObject({
+        section: "live",
+        subcategory: "Concerts",
+        youtubeId: "testVideo01",
+      });
+      await patch(created.id)
+        .set("Authorization", auth)
+        .send({ ...isLive, category: "Rap" })
+        .expect(400);
+      await patch(created.id)
+        .set("Authorization", auth)
+        .send({ ...isLive, category: "Émissions" })
+        .expect(200);
+      expect(await home()).toMatchObject({
+        section: "live",
+        subcategory: "Émissions",
+      });
+      const { body } = await request(server)
+        .get("/api/v1/catalogue/contents?type=audio")
+        .expect(200);
+      expect(body.data.find((c) => c.id === created.id)).toMatchObject({
+        section: "live",
+        subcategory: "Émissions",
+      });
+      expect(body.sections.map((s) => s.id)).toEqual([
+        "sons",
+        "clips",
+        "recits",
+        "podcasts",
+        "live",
+      ]);
+    } finally {
+      await prisma.user.update({ where, data: { role: "USER" } });
+      await prisma.content.deleteMany({ where: { title } });
+    }
+  });
+
   it("requires both territorial access and a current entitlement outside launch mode", async () => {
     const prisma = app.get(PrismaService);
     const previous = { ...process.env };
