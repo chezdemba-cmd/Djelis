@@ -1,67 +1,26 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import '@/modules/admin/admin.css';
 import { DjelisonFields, EditClassification } from './DjelisonFields';
+import EditDetails, { COVER_TYPES } from './EditDetails';
+import { adminRequest, uploadFile } from '../data/admin';
 import { authHeader } from '@/shared/auth/authClient';
 
 export default function AdminScreen({ onBack }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sections, setSections] = useState([]);
+  const [editing, setEditing] = useState(null);
   const [contents, setContents] = useState([]);
   const [stats, setStats] = useState({ users: 0, activeSubs: 0, videos: 0, audios: 0 });
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStep, setUploadStep] = useState('');
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  const apiBase = () => process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
-
   const authHeaders = async () => (await authHeader()) || {};
-
-  // Étape 1 : demander une URL signée à l'API (petite requête JSON).
-  const requestSignedUpload = async (kind, file) => {
-    const res = await fetch(`${apiBase()}/api/v1/admin/uploads/sign`, {
-      method: 'POST',
-      headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        kind,
-        fileName: file.name,
-        contentType: file.type || 'application/octet-stream',
-      }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `Signature refusée (${res.status})`);
-    }
-    return res.json(); // { path, signedUrl, token, publicUrl }
-  };
-
-  // Étape 2 : le navigateur téléverse le fichier DIRECTEMENT vers Supabase
-  // Storage (le binaire ne transite pas par l'API). XHR pour la barre de progression.
-  const putFileToSupabase = (signedUrl, file, onProgress) =>
-    new Promise((resolve, reject) => {
-      // Format multipart attendu par l'endpoint "upload/sign" de Supabase.
-      const form = new FormData();
-      form.append('cacheControl', '3600');
-      form.append('', file);
-
-      const xhr = new XMLHttpRequest();
-      xhr.open('PUT', signedUrl);
-      xhr.setRequestHeader('x-upsert', 'true');
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable && onProgress) {
-          onProgress(Math.round((e.loaded / e.total) * 100));
-        }
-      };
-      xhr.onload = () =>
-        xhr.status >= 200 && xhr.status < 300
-          ? resolve()
-          : reject(new Error(`Upload Supabase échoué (${xhr.status})`));
-      xhr.onerror = () => reject(new Error("Erreur réseau pendant l'upload"));
-      xhr.send(form);
-    });
 
   // Formulaire d'upload
   const [uploadData, setUploadData] = useState({
     title: '',
+    artist: '',
     type: 'Film',
     section: '',
     category: '',
@@ -69,7 +28,7 @@ export default function AdminScreen({ onBack }) {
     synopsis: '',
     publishedAtStart: '',
     publishedAtEnd: '',
-    sourceMode: 'upload', // 'upload' (fichier Supabase) | 'youtube' (lien gratuit)
+    sourceMode: 'upload', // 'upload' (fichier) | 'youtube' (lien gratuit)
     youtubeUrl: '',
     file: null,
     coverFile: null
@@ -177,26 +136,21 @@ export default function AdminScreen({ onBack }) {
       // (à défaut, la vignette YouTube est utilisée côté serveur).
       if (uploadData.coverFile) {
         setUploadStep('Téléversement de la couverture…');
-        const coverSigned = await requestSignedUpload('cover', uploadData.coverFile);
-        await putFileToSupabase(coverSigned.signedUrl, uploadData.coverFile, null);
-        coverPath = coverSigned.path;
+        coverPath = await uploadFile('cover', uploadData.coverFile);
       }
 
       if (!isYoutube) {
-        // Média (MP4 / MP3) : upload direct vers Supabase, avec progression.
         setUploadStep('Téléversement du média…');
-        const mediaSigned = await requestSignedUpload('media', uploadData.file);
-        await putFileToSupabase(mediaSigned.signedUrl, uploadData.file, setUploadProgress);
-        mediaPath = mediaSigned.path;
+        mediaPath = await uploadFile('media', uploadData.file, setUploadProgress);
       }
 
       // Création de la fiche : uniquement des métadonnées + chemins / lien.
       setUploadStep('Enregistrement de la fiche…');
-      const res = await fetch(`${apiBase()}/api/v1/admin/contents`, {
+      await adminRequest('/contents', {
         method: 'POST',
-        headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: uploadData.title,
+        json: {
+          title: uploadData.title.trim(),
+          artist: uploadData.artist.trim(),
           type: uploadData.type,
           ...(uploadData.type === 'Audio / Podcast' ? { section: uploadData.section } : {}),
           category: uploadData.category === 'autre' ? uploadData.customCategory : uploadData.category,
@@ -206,18 +160,13 @@ export default function AdminScreen({ onBack }) {
           ...(mediaPath ? { mediaPath } : {}),
           ...(coverPath ? { coverPath } : {}),
           ...(isYoutube ? { youtubeUrl: uploadData.youtubeUrl.trim() } : {}),
-        }),
+        },
       });
 
-      if (res.ok) {
-        alert(`Upload réussi ! Le contenu "${uploadData.title}" a été ajouté.`);
-        setUploadData({ ...uploadData, title: '', synopsis: '', youtubeUrl: '', file: null, coverFile: null });
-        fetchAdminData();
-        setActiveTab('content');
-      } else {
-        const error = await res.json().catch(() => ({}));
-        alert(`Erreur d'upload : ${error.message || 'Inconnue'}`);
-      }
+      alert(`Upload réussi ! Le contenu "${uploadData.title}" a été ajouté.`);
+      setUploadData({ ...uploadData, title: '', artist: '', synopsis: '', youtubeUrl: '', file: null, coverFile: null });
+      fetchAdminData();
+      setActiveTab('content');
     } catch (err) {
       alert(err.message || "Erreur de connexion lors de l'upload.");
     } finally {
@@ -300,7 +249,10 @@ export default function AdminScreen({ onBack }) {
                 const isScheduled = new Date(c.publishedAt) > new Date();
                 return (
                   <tr key={c.id} style={{ borderBottom: '1px solid #333' }}>
-                    <td style={{ padding: '12px 8px', fontWeight: 'bold' }}>{c.title}</td>
+                    <td style={{ padding: '12px 8px', fontWeight: 'bold' }}>
+                      {c.title}
+                      {c.creator && <small style={{ display: 'block', color: '#aaa', fontWeight: 400 }}>{c.creator.displayName}</small>}
+                    </td>
                     <td style={{ padding: '12px 8px' }}>
                       {c.type !== 'AUDIO' ? c.type : (
                         <EditClassification item={c} sections={sections} onSaved={(id, value) =>
@@ -320,6 +272,12 @@ export default function AdminScreen({ onBack }) {
                       )}
                     </td>
                     <td style={{ padding: '12px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <button
+                        aria-label={`Modifier ${c.title}`}
+                        onClick={() => setEditing(c)}
+                        style={{ background: '#ffb300', color: 'black', border: 'none', padding: '6px 10px', borderRadius: '4px', marginRight: '5px', cursor: 'pointer', fontSize: '12px' }}>
+                        Modifier
+                      </button>
                       <button 
                         onClick={() => handleToggleSuspend(c.id, c.isActive)}
                         style={{ background: '#444', color: 'white', border: 'none', padding: '6px 10px', borderRadius: '4px', marginRight: '5px', cursor: 'pointer', fontSize: '12px' }}>
@@ -336,6 +294,8 @@ export default function AdminScreen({ onBack }) {
               })}
             </tbody>
           </table>
+          {editing && <EditDetails key={editing.id} item={editing} onClose={() => setEditing(null)}
+            onSaved={() => { setEditing(null); fetchAdminData(); }} />}
         </div>
       )}
 
@@ -348,7 +308,7 @@ export default function AdminScreen({ onBack }) {
               <label>Source du média</label>
               <div style={{ display: 'flex', gap: '10px' }}>
                 <button type="button" disabled={youtubeOnly} className={`pill-btn ${uploadData.sourceMode === 'upload' ? 'active' : ''}`} onClick={() => setUploadData({ ...uploadData, sourceMode: 'upload' })}>
-                  Fichier (MP4 / MP3)
+                  Fichier
                 </button>
                 <button type="button" className={`pill-btn ${uploadData.sourceMode === 'youtube' ? 'active' : ''}`} onClick={() => setUploadData({ ...uploadData, sourceMode: 'youtube' })}>
                   Lien YouTube (gratuit)
@@ -379,6 +339,11 @@ export default function AdminScreen({ onBack }) {
               <label>Titre de l&apos;œuvre</label>
               <input type="text" required value={uploadData.title} onChange={e => setUploadData({...uploadData, title: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }} />
             </div>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              Artiste
+              <input type="text" maxLength={120} value={uploadData.artist} onChange={e => setUploadData({...uploadData, artist: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }} />
+            </label>
 
             <div className="admin-form-row">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', flex: 1 }}>
@@ -429,7 +394,7 @@ export default function AdminScreen({ onBack }) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-              <label>Synopsis</label>
+              <label>Présentation</label>
               <textarea rows={4} value={uploadData.synopsis} onChange={e => setUploadData({...uploadData, synopsis: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }} />
             </div>
 
@@ -439,13 +404,13 @@ export default function AdminScreen({ onBack }) {
                   Image de Couverture (Affiche)
                   {uploadData.sourceMode === 'youtube' && <span style={{ color: '#888' }}> — optionnelle</span>}
                 </label>
-                <input type="file" required={uploadData.sourceMode !== 'youtube'} accept="image/*" onChange={e => setUploadData({...uploadData, coverFile: e.target.files[0]})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white', maxWidth: '100%', boxSizing: 'border-box' }} />
+                <input type="file" required={uploadData.sourceMode !== 'youtube'} accept={COVER_TYPES} onChange={e => setUploadData({...uploadData, coverFile: e.target.files[0]})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white', maxWidth: '100%', boxSizing: 'border-box' }} />
               </div>
 
               {uploadData.sourceMode !== 'youtube' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', flex: 1, minWidth: 0 }}>
-                  <label>Fichier Média (MP4, MP3)</label>
-                  <input type="file" required accept="video/mp4,audio/mp3,audio/mpeg" onChange={e => setUploadData({...uploadData, file: e.target.files[0]})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white', maxWidth: '100%', boxSizing: 'border-box' }} />
+                  <label>Fichier Média (MP3, M4A, WAV ou MP4, 500 Mo max)</label>
+                  <input type="file" required accept=".mp3,.m4a,.wav,.mp4,audio/mpeg,audio/mp4,audio/wav,video/mp4" onChange={e => setUploadData({...uploadData, file: e.target.files[0]})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white', maxWidth: '100%', boxSizing: 'border-box' }} />
                 </div>
               )}
             </div>

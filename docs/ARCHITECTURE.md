@@ -18,7 +18,7 @@ La publication dépend de `Content.isActive`. Les fiches masquées sont exclues 
 
 ## Médias du catalogue sur Hostinger
 
-Le module Nest `CatalogModule` lit le volume privé `DJELIS_MEDIA_ROOT` (par défaut `/data/djelis-media`) au démarrage. Son fichier `index.json` associe le SHA-256 de chaque URL historique complète au SHA-256 du fichier suivi de son extension en minuscules. Le serveur vérifie les empreintes des fichiers. Les URL en base restent inchangées. Sauvegarder le volume avec son index indépendamment de PostgreSQL.
+Le module Nest `CatalogModule` lit le volume privé `DJELIS_MEDIA_ROOT` (par défaut `/data/djelis-media`) au démarrage. Son fichier `index.json` associe le SHA-256 de chaque URL historique complète au SHA-256 du fichier suivi de son extension en minuscules. Le serveur vérifie les empreintes des fichiers. Les URL en base restent inchangées. Sauvegarder le volume avec son index indépendamment de PostgreSQL. Les fichiers ajoutés depuis l’administration vont dans `uploads`, hors index. Voir [l’envoi de fichiers](../backend/src/admin/README.md#envoi-de-fichiers).
 
 L’origine `PUBLIC_API_URL` vaut par défaut `https://api.djelis.com`. Le serveur publie uniquement les images indexées via `GET /api/v1/media/covers/:file`. Le client demande une URL signée via `POST /api/v1/stream/token` après authentification. Les contrôles de lancement, de territoire et de droits s’appliquent avant la signature. La route `GET /api/v1/media/play/:file` vérifie la signature et l’expiration à chaque requête, y compris les lectures partielles. Le lien est utilisable par son détenteur pendant une heure. Ne jamais le journaliser ni le conserver dans le stockage local du navigateur.
 

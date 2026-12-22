@@ -7,9 +7,10 @@ import {
   ValidateIf,
 } from "class-validator";
 
-// Chemins générés par /admin/uploads/sign : "media/..." ou "covers/...".
-// On rejette tout le reste pour éviter qu'un contenu pointe vers un objet arbitraire.
-const STORAGE_PATH = /^(media|covers)\/[A-Za-z0-9._-]{1,200}$/;
+// Références renvoyées par /admin/uploads. On rejette tout le reste pour éviter
+// qu'un contenu pointe vers un fichier arbitraire.
+const MEDIA_REF = /^volume:[a-f0-9]{64}\.(mp3|m4a|wav|mp4)$/;
+export const COVER_REF = /^volume:[a-f0-9]{64}\.(png|jpg|webp)$/;
 
 // URL YouTube acceptée (l'ID exact est extrait côté service).
 const YOUTUBE_URL =
@@ -20,6 +21,11 @@ export class CreateContentDto {
   @IsNotEmpty()
   @MaxLength(200)
   title: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  artist?: string;
 
   @IsOptional()
   @IsString()
@@ -51,11 +57,11 @@ export class CreateContentDto {
   @MaxLength(40)
   publishedAtEnd?: string;
 
-  // Source A : média téléversé sur Supabase Storage. Requis sauf si une URL
+  // Source A : fichier envoyé sur le serveur. Requis sauf si une URL
   // YouTube est fournie.
   @ValidateIf((o) => !o.youtubeUrl)
   @IsString()
-  @Matches(STORAGE_PATH, { message: "mediaPath invalide." })
+  @Matches(MEDIA_REF, { message: "mediaPath invalide." })
   mediaPath?: string;
 
   // Source B : lien YouTube (contenu gratuit/promo). Requis sauf si un
@@ -68,6 +74,6 @@ export class CreateContentDto {
 
   @IsOptional()
   @IsString()
-  @Matches(STORAGE_PATH, { message: "coverPath invalide." })
+  @Matches(COVER_REF, { message: "coverPath invalide." })
   coverPath?: string;
 }

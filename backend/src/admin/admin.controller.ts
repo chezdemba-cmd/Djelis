@@ -8,15 +8,27 @@ import {
   Body,
   UseGuards,
   Inject,
+  PayloadTooLargeException,
+  Put,
+  Query,
+  Req,
 } from "@nestjs/common";
 import { AdminService } from "./admin.service";
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Cache } from "cache-manager";
 import { JwtAuthGuard, RolesGuard, Roles } from "../auth/access";
-import { SignUploadDto } from "./dto/sign-upload.dto";
+import { Throttle } from "@nestjs/throttler";
+import type { Request } from "express";
+import { StartUploadDto } from "./dto/start-upload.dto";
+import { UpdateContentDto } from "./dto/update-content.dto";
 import { CreateContentDto } from "./dto/create-content.dto";
 import { ClassifyAudioDto } from "./dto/classify-audio.dto";
-import { djelisonSections } from "../catalog/public";
+import {
+  CHUNK_BYTES,
+  djelisonSections,
+  startUpload,
+  writeChunk,
+} from "../catalog/public";
 
 @Controller("admin")
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -74,6 +86,13 @@ export class AdminController {
     return result;
   }
 
+  @Patch("contents/:id")
+  async updateContent(@Param("id") id: string, @Body() dto: UpdateContentDto) {
+    const result = await this.adminService.updateContent(id, dto);
+    await this.purgeCatalogCache();
+    return result;
+  }
+
   @Patch("contents/:id/toggle")
   async toggleContentStatus(@Param("id") id: string) {
     const result = await this.adminService.toggleContentStatus(id);
@@ -88,15 +107,30 @@ export class AdminController {
     return result;
   }
 
-  // Étape 1 : le client demande une URL signée puis téléverse le fichier
-  // directement vers Supabase Storage (le binaire ne passe pas par l'API).
-  @Post("uploads/sign")
-  async signUpload(@Body() dto: SignUploadDto) {
-    return this.adminService.createSignedUpload(dto);
+  // Étape 1 : annoncer le fichier, puis l’envoyer par morceaux d’un mégaoctet.
+  @Post("uploads")
+  startUpload(@Body() dto: StartUploadDto) {
+    return startUpload(dto.kind, dto.size);
   }
 
-  // Étape 2 : le client envoie uniquement les métadonnées + les chemins des
-  // objets déjà téléversés. L'API vérifie leur présence avant d'enregistrer.
+  @Throttle({ default: { limit: 600, ttl: 60000 } })
+  @Put("uploads/:id")
+  async uploadChunk(
+    @Param("id") id: string,
+    @Query("offset") offset: string,
+    @Req() req: Request
+  ) {
+    const chunks: Buffer[] = [];
+    let length = 0;
+    for await (const chunk of req) {
+      length += chunk.length;
+      if (length > CHUNK_BYTES) throw new PayloadTooLargeException();
+      chunks.push(chunk);
+    }
+    return writeChunk(id, Number(offset || NaN), Buffer.concat(chunks));
+  }
+
+  // Étape 2 : enregistrer la fiche avec les références des fichiers reçus.
   @Post("contents")
   async createContent(@Body() dto: CreateContentDto) {
     const result = await this.adminService.createContent(dto);

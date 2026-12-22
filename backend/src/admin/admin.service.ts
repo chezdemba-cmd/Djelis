@@ -2,39 +2,12 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ServiceUnavailableException,
-  UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
-import * as crypto from "crypto";
-import { SignUploadDto } from "./dto/sign-upload.dto";
 import { CreateContentDto } from "./dto/create-content.dto";
+import { UpdateContentDto } from "./dto/update-content.dto";
 import { ClassifyAudioDto } from "./dto/classify-audio.dto";
-import { classifyAudio, selectedGenre } from "../catalog/public";
-
-const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "media";
-
-const ALLOWED_MEDIA_MIME_TYPES = [
-  "video/mp4",
-  "video/webm",
-  "video/quicktime",
-  "audio/mpeg",
-  "audio/mp4",
-  "audio/wav",
-];
-const ALLOWED_COVER_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
-
-const EXT_BY_MIME: Record<string, string> = {
-  "video/mp4": "mp4",
-  "video/webm": "webm",
-  "video/quicktime": "mov",
-  "audio/mpeg": "mp3",
-  "audio/mp4": "m4a",
-  "audio/wav": "wav",
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
+import { classifyAudio, isStored, selectedGenre } from "../catalog/public";
 
 @Injectable()
 export class AdminService {
@@ -105,7 +78,7 @@ export class AdminService {
   async getAllContents() {
     const contents = await this.prisma.content.findMany({
       orderBy: { createdAt: "desc" },
-      include: { category: true, genre: true },
+      include: { category: true, genre: true, creator: true },
     });
     return contents.map((item) =>
       item.type === "AUDIO" ? { ...item, ...classifyAudio(item) } : item
@@ -164,102 +137,51 @@ export class AdminService {
     });
   }
 
-  // ─── Upload direct navigateur -> Supabase Storage ──────────────────────────
-  // Le binaire (MP4/MP3) ne passe jamais par l'API : on renvoie une URL signée
-  // à usage unique et le client fait le PUT directement vers Supabase.
-
-  private supabaseConfig() {
-    const url = process.env.SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceKey) {
-      throw new ServiceUnavailableException(
-        "Stockage Supabase non configuré (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)."
-      );
-    }
-    return { baseUrl: url.replace(/\/+$/, ""), serviceKey };
-  }
-
-  private supabaseHeaders(serviceKey: string) {
-    return {
-      Authorization: `Bearer ${serviceKey}`,
-      apikey: serviceKey,
-    };
-  }
-
-  private publicUrlFor(objectPath: string) {
-    const { baseUrl } = this.supabaseConfig();
-    return `${baseUrl}/storage/v1/object/public/${SUPABASE_BUCKET}/${objectPath}`;
-  }
-
-  async createSignedUpload(dto: SignUploadDto) {
-    const { baseUrl, serviceKey } = this.supabaseConfig();
-
-    const allowed =
-      dto.kind === "cover"
-        ? ALLOWED_COVER_MIME_TYPES
-        : ALLOWED_MEDIA_MIME_TYPES;
-    if (!allowed.includes(dto.contentType)) {
-      throw new UnsupportedMediaTypeException(
-        `Type de fichier non autorisé pour "${dto.kind}": ${dto.contentType}`
-      );
-    }
-
-    const folder = dto.kind === "cover" ? "covers" : "media";
-    const rawExt =
-      EXT_BY_MIME[dto.contentType] ||
-      (dto.fileName.split(".").pop() || "").toLowerCase();
-    const ext = rawExt.replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
-    // Chemin généré côté serveur : le client ne choisit pas où il écrit.
-    const objectPath = `${folder}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-
-    const res = await fetch(
-      `${baseUrl}/storage/v1/object/upload/sign/${SUPABASE_BUCKET}/${objectPath}`,
-      {
-        method: "POST",
-        headers: {
-          ...this.supabaseHeaders(serviceKey),
-          "Content-Type": "application/json",
-        },
-        body: "{}",
-      }
+  // Un même nom retrouve toujours le même artiste, sans tenir compte des majuscules.
+  private async creatorFor(artist?: string) {
+    const displayName = artist?.trim();
+    if (!displayName) return null;
+    const existing = await this.prisma.creator.findFirst({
+      where: { displayName: { equals: displayName, mode: "insensitive" } },
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    });
+    return (
+      existing ||
+      this.prisma.creator.create({
+        data: { displayName },
+        select: { id: true },
+      })
     );
-
-    if (!res.ok) {
-      throw new ServiceUnavailableException(
-        `Impossible de générer l'URL d'upload Supabase (${res.status}).`
-      );
-    }
-
-    const data = (await res.json().catch(() => ({}))) as { url?: string };
-    // Supabase renvoie un chemin relatif à /storage/v1, ex:
-    //   /object/upload/sign/media/media/169...-uuid.mp4?token=<jwt>
-    if (!data?.url || !/[?&]token=/.test(data.url)) {
-      throw new ServiceUnavailableException(
-        "Réponse de signature Supabase invalide."
-      );
-    }
-    const tokenMatch = data.url.match(/[?&]token=([^&]+)/);
-
-    return {
-      path: objectPath,
-      // URL absolue à laquelle le navigateur envoie le fichier (PUT direct).
-      signedUrl: `${baseUrl}/storage/v1${data.url}`,
-      token: tokenMatch ? decodeURIComponent(tokenMatch[1]) : null,
-      publicUrl: this.publicUrlFor(objectPath),
-    };
   }
 
-  private async assertObjectExists(objectPath: string) {
-    const { baseUrl, serviceKey } = this.supabaseConfig();
-    const res = await fetch(
-      `${baseUrl}/storage/v1/object/info/${SUPABASE_BUCKET}/${objectPath}`,
-      { headers: this.supabaseHeaders(serviceKey) }
-    );
-    if (!res.ok) {
+  private assertStored(ref?: string) {
+    if (ref && !isStored(ref)) {
       throw new BadRequestException(
-        `Fichier introuvable dans le stockage : ${objectPath}. L'upload est-il terminé ?`
+        "Fichier introuvable sur le serveur. Recommencez l’envoi."
       );
     }
+  }
+
+  async updateContent(id: string, dto: UpdateContentDto) {
+    const content = await this.prisma.content.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!content) throw new NotFoundException("Contenu non trouvé");
+    this.assertStored(dto.coverPath);
+    return this.prisma.content.update({
+      where: { id },
+      data: {
+        title: dto.title,
+        synopsis: dto.synopsis,
+        thumbnailUrl: dto.coverPath,
+        ...(dto.artist !== undefined && {
+          creatorId: (await this.creatorFor(dto.artist))?.id ?? null,
+        }),
+      },
+      include: { creator: true },
+    });
   }
 
   /**
@@ -293,15 +215,15 @@ export class AdminService {
       );
     }
 
-    // Le média Supabase doit réellement exister avant d'enregistrer la fiche.
-    if (dto.mediaPath && !youtubeId) {
-      await this.assertObjectExists(dto.mediaPath);
-    }
-    if (dto.coverPath) {
-      await this.assertObjectExists(dto.coverPath);
-    }
+    // Les fichiers doivent réellement exister avant d'enregistrer la fiche.
+    if (!youtubeId) this.assertStored(dto.mediaPath);
+    this.assertStored(dto.coverPath);
 
     const contentType = dto.type === "Audio / Podcast" ? "AUDIO" : "VIDEO";
+    const mediaUrl = youtubeId ? null : dto.mediaPath;
+    if (contentType === "VIDEO" && mediaUrl && !mediaUrl.endsWith(".mp4")) {
+      throw new BadRequestException("Une vidéo doit être au format MP4.");
+    }
     if (dto.section !== undefined && contentType !== "AUDIO") {
       throw new BadRequestException(
         "Les rubriques DjeliSon sont réservées à l’audio."
@@ -318,12 +240,16 @@ export class AdminService {
           })) || (await this.prisma.genre.findFirst());
     if (!genre) throw new BadRequestException("Genre introuvable.");
     const slug =
-      dto.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now();
-
-    const mediaUrl =
-      dto.mediaPath && !youtubeId ? this.publicUrlFor(dto.mediaPath) : null;
+      dto.title
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-") +
+      "-" +
+      Date.now();
+    const creator = await this.creatorFor(dto.artist);
     const coverUrl = dto.coverPath
-      ? this.publicUrlFor(dto.coverPath)
+      ? dto.coverPath
       : youtubeId
       ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`
       : "/assets/empire_mali.png";
@@ -336,12 +262,13 @@ export class AdminService {
         format: "SINGLE",
         synopsis: dto.synopsis || "",
         thumbnailUrl: coverUrl,
-        trailerCfId: mediaUrl, // média stocké (Supabase) ; null pour YouTube
+        trailerCfId: mediaUrl, // fichier du volume ; null pour YouTube
         youtubeId: youtubeId,
         // Un contenu YouTube est du gratuit/promo : jamais derrière le péage.
         isPremium: youtubeId ? false : undefined,
         categoryId: genre.categoryId,
         genreId: genre.id,
+        creatorId: creator?.id,
         publishedAt: dto.publishedAtStart
           ? new Date(dto.publishedAtStart)
           : new Date(),

@@ -8,7 +8,7 @@ import {
   Res,
 } from "@nestjs/common";
 import type { Response } from "express";
-import { isCover, mediaRoot, validPlayback } from "./volume-media";
+import { isCover, mediaPath, mediaRoot, validPlayback } from "./volume-media";
 
 @Controller("media")
 export class MediaController {
@@ -16,7 +16,11 @@ export class MediaController {
   cover(@Param("file") file: string, @Res() res: Response) {
     if (!isCover(file)) throw new NotFoundException();
     res.set("Cross-Origin-Resource-Policy", "cross-origin");
-    res.sendFile(file, { root: mediaRoot, maxAge: "1y", immutable: true });
+    res.sendFile(mediaPath(file), {
+      root: mediaRoot,
+      maxAge: "1y",
+      immutable: true,
+    });
   }
 
   @Get("play/:file")
@@ -30,6 +34,6 @@ export class MediaController {
     if (!validPlayback(file, expires, signature))
       throw new ForbiddenException();
     res.set("Cross-Origin-Resource-Policy", "same-site");
-    res.sendFile(file, { root: mediaRoot, cacheControl: false });
+    res.sendFile(mediaPath(file), { root: mediaRoot, cacheControl: false });
   }
 }

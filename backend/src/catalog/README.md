@@ -10,6 +10,8 @@ La migration `20261221030000_hide_demo_audio` désactive uniquement les deux fic
 
 Le dossier `DJELIS_MEDIA_ROOT` doit rester hors des répertoires statiques. Déposer les fichiers puis `index.json` et redémarrer l’API. Chaque clé est le SHA-256 hexadécimal de la référence UTF-8 en base. La valeur est le SHA-256 hexadécimal du fichier suivi de `.png`, `.jpg` ou `.mp4`. Une empreinte incorrecte désactive la lecture depuis le volume. Vérifier le nombre de fichiers et de références au démarrage. Restaurer les fichiers et l’index ensemble.
 
+Les fichiers envoyés depuis l’administration sont dans le sous-dossier `uploads` et portent leur empreinte SHA-256 comme nom. La base les désigne par `volume:<empreinte>.<extension>`, sans passer par `index.json` ni redémarrage. Ils suivent les mêmes règles : pochettes publiques, lecture par lien signé. `catalog/public` exporte `startUpload`, `writeChunk` et `isStored` pour le module d’administration.
+
 Seules les images indexées sont publiques sur `/covers/:file`. Un MP4 indexé exige un lien signé valable une heure sur `/play/:file`. Le catalogue et l’historique renvoient `requiresPlaybackToken` pour ces médias. La signature est liée au nom du fichier et à l’expiration. Le lien doit rester confidentiel pendant sa durée de validité. Les tests HTTP figurent dans `test/volume-media.spec.ts`.
 
 StreamController vérifie utilisateur, contenu actif, mode lancement, territoires, abonnement/location et appartenance de l'épisode avant de retourner une URL de stockage. Les sources YouTube gratuites/promotionnelles gardent leur parcours direct existant.

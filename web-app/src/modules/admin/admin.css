@@ -174,3 +174,21 @@
 }
 .djelison-edit span, .djelison-classify [role=alert] { display: block; color: #eee; margin-bottom: 4px; }
 .admin-upload-form .pill-btn:disabled { opacity: .48; cursor: not-allowed; }
+.admin-edit {
+  margin: auto; width: min(560px, 94vw); max-height: 92dvh; overflow-y: auto;
+  color: #fff; background: #222; border: 1px solid #444; border-radius: 14px; padding: 24px;
+}
+.admin-edit::backdrop { background: #000b; }
+.admin-edit form { display: grid; gap: 14px; }
+.admin-edit h2 { margin: 0; font-size: 22px; }
+.admin-edit label { display: grid; gap: 5px; }
+.admin-edit input, .admin-edit textarea {
+  width: 100%; box-sizing: border-box; font: inherit; color: #fff; background: #111;
+  border: 1px solid #555; border-radius: 6px; padding: 10px;
+}
+.admin-edit small { color: #aaa; }
+.admin-edit [role=alert] { color: #ff9c94; margin: 0; }
+.admin-edit form div { display: flex; gap: 10px; }
+.admin-edit button { font: inherit; cursor: pointer; border: 0; border-radius: 6px; padding: 11px 18px; background: #444; color: #fff; }
+.admin-edit button:first-child { background: #ffb300; color: #000; font-weight: 700; }
+.admin-edit button:disabled { opacity: .6; }
