@@ -104,7 +104,7 @@ export async function rentContent(contentId, provider = 'cinetpay') {
   return data.redirect_url || null;
 }
 
-export async function getPlaybackUrl(contentId, episodeId = null) {
+export async function getPlaybackUrl(contentId, episodeId, profileId) {
   if (!contentId) return null;
   const headers = await authHeaders();
   if (!headers) return null;
@@ -116,6 +116,7 @@ export async function getPlaybackUrl(contentId, episodeId = null) {
       body: JSON.stringify({
         content_id: contentId,
         ...(episodeId ? { episode_id: episodeId } : {}),
+        ...(profileId ? { profile_id: profileId } : {}),
       }),
     });
     if (!res.ok) return null;

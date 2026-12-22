@@ -4,6 +4,7 @@ import { ContentType } from "@prisma/client";
 import { stripMediaRefs } from "./media-sanitizer";
 import { coverUrl } from "./volume-media";
 import { classifyAudio, djelisonSections } from "./djelison";
+import { visibleNow } from "./visibility";
 
 @Injectable()
 export class CatalogService {
@@ -71,7 +72,7 @@ export class CatalogService {
       : await this.prisma.content.findMany({
           where: {
             type: ContentType.VIDEO,
-            isActive: true,
+            ...visibleNow(),
             rightsTerritories: country
               ? {
                   some: {
@@ -89,7 +90,7 @@ export class CatalogService {
     const djelisonAudios = await this.prisma.content.findMany({
       where: {
         type: ContentType.AUDIO,
-        isActive: true,
+        ...visibleNow(),
         rightsTerritories: country
           ? {
               some: {
@@ -138,7 +139,7 @@ export class CatalogService {
       : await this.prisma.content.findFirst({
           where: {
             type: ContentType.VIDEO,
-            isActive: true,
+            ...visibleNow(),
             rightsTerritories: territoryFilter,
           },
           include: {
@@ -154,7 +155,7 @@ export class CatalogService {
       : await this.prisma.content.findMany({
           where: {
             type: ContentType.VIDEO,
-            isActive: true,
+            ...visibleNow(),
             rightsTerritories: territoryFilter,
           },
           take: 10,
@@ -170,7 +171,7 @@ export class CatalogService {
     const djelisonAudios = await this.prisma.content.findMany({
       where: {
         type: ContentType.AUDIO,
-        isActive: true,
+        ...visibleNow(),
         rightsTerritories: territoryFilter,
       },
       take: 10,
@@ -220,7 +221,7 @@ export class CatalogService {
     }
 
     const whereClause: any = {
-      isActive: true,
+      ...visibleNow(),
       ...(contentTypes.length > 0 ? { type: { in: contentTypes } } : {}),
       ...this.launchTypeFilter, // mode lancement : force l'audio uniquement
       ...(categoryId ? { categoryId: parseInt(categoryId, 10) } : {}),
@@ -256,8 +257,8 @@ export class CatalogService {
   }
 
   async getContentById(id: string) {
-    const content = await this.prisma.content.findUnique({
-      where: { id },
+    const content = await this.prisma.content.findFirst({
+      where: { id, ...visibleNow(), ...this.launchTypeFilter },
       include: {
         creator: true,
         category: true,
@@ -268,11 +269,7 @@ export class CatalogService {
       },
     });
 
-    if (
-      !content ||
-      !content.isActive ||
-      (this.launchMode && content.type === ContentType.VIDEO)
-    ) {
+    if (!content) {
       throw new NotFoundException("Contenu introuvable ou indisponible.");
     }
 
@@ -287,22 +284,18 @@ export class CatalogService {
       );
 
     if (isUuid) {
-      content = await this.prisma.content.findUnique({
-        where: { id },
+      content = await this.prisma.content.findFirst({
+        where: { id, ...visibleNow(), ...this.launchTypeFilter },
         include: { creator: true, category: true, genre: true, episodes: true },
       });
     } else {
       content = await this.prisma.content.findFirst({
-        where: { slug: id },
+        where: { slug: id, ...visibleNow(), ...this.launchTypeFilter },
         include: { creator: true, category: true, genre: true, episodes: true },
       });
     }
 
-    if (
-      !content ||
-      !content.isActive ||
-      (this.launchMode && content.type === ContentType.VIDEO)
-    ) {
+    if (!content) {
       throw new NotFoundException("Contenu introuvable ou indisponible.");
     }
 
@@ -312,7 +305,7 @@ export class CatalogService {
   async getPopular(country?: string) {
     const contents = await this.prisma.content.findMany({
       where: {
-        isActive: true,
+        ...visibleNow(),
         ...this.launchTypeFilter,
         rightsTerritories: country
           ? {
@@ -337,7 +330,7 @@ export class CatalogService {
     const [results, total] = await Promise.all([
       this.prisma.content.findMany({
         where: {
-          isActive: true,
+          ...visibleNow(),
           ...this.launchTypeFilter,
           OR: [
             { title: { contains: query, mode: "insensitive" } },
@@ -355,7 +348,7 @@ export class CatalogService {
       }),
       this.prisma.content.count({
         where: {
-          isActive: true,
+          ...visibleNow(),
           ...this.launchTypeFilter,
           OR: [
             { title: { contains: query, mode: "insensitive" } },

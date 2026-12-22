@@ -2,6 +2,21 @@ import { authHeader } from "@/shared/auth/authClient";
 
 const ATTEMPTS = 6;
 
+export const AGE_RATINGS = [["G", "Tout public"], ["12+", "12 ans et plus"], ["16+", "16 ans et plus"], ["18+", "18 ans et plus"]];
+
+// Les jours de diffusion sont comptés en temps universel, comme à Bamako.
+const day = date => date.toISOString().slice(0, 10);
+export const firstDay = item => (item.publishedAt ? day(new Date(item.publishedAt)) : "");
+export const lastDay = item => (item.unpublishedAt ? day(new Date(new Date(item.unpublishedAt) - 1)) : "");
+
+export function statusOf(item) {
+  const now = new Date();
+  if (!item.isActive) return { label: "Suspendu", color: "#f44336" };
+  if (item.publishedAt && new Date(item.publishedAt) > now) return { label: "Planifié", color: "#ffb300" };
+  if (item.unpublishedAt && new Date(item.unpublishedAt) <= now) return { label: "Terminé", color: "#aaaaaa" };
+  return { label: "En ligne", color: "#4caf50" };
+}
+
 export async function adminRequest(path, { json, ...options } = {}) {
   const auth = await authHeader();
   if (!auth) throw new Error("Votre session a expiré. Reconnectez-vous.");

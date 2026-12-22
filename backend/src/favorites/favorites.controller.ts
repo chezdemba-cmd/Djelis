@@ -13,7 +13,9 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
 import { JwtAuthGuard } from "../auth/access";
-import { stripMediaRefs } from "../catalog/public";
+import { isKidsFriendly, stripMediaRefs, visibleNow } from "../catalog/public";
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 @Controller("favorites")
 @UseGuards(JwtAuthGuard)
@@ -35,11 +37,13 @@ export class FavoritesController {
     if (!profile) return [];
 
     const favorites = await this.prisma.favorite.findMany({
-      where: { profileId: profile.id, content: { isActive: true } },
+      where: { profileId: profile.id, content: visibleNow() },
       include: { content: true },
       orderBy: { createdAt: "desc" },
     });
-    return favorites.map((f) => stripMediaRefs(f.content));
+    return favorites
+      .filter((f) => !profile.isChild || isKidsFriendly(f.content.ageRating))
+      .map((f) => stripMediaRefs(f.content));
   }
 
   @Post(":contentId")
@@ -55,6 +59,16 @@ export class FavoritesController {
         success: false,
         message: "profile_id requis ou invalide.",
       };
+    }
+
+    const content = UUID.test(contentId)
+      ? await this.prisma.content.findFirst({
+          where: { id: contentId, ...visibleNow() },
+          select: { ageRating: true },
+        })
+      : null;
+    if (!content || (profile.isChild && !isKidsFriendly(content.ageRating))) {
+      return { success: false, message: "Titre indisponible." };
     }
 
     await this.prisma.favorite.upsert({

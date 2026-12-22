@@ -1,13 +1,16 @@
 import {
+  IsIn,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  ValidateIf,
 } from "class-validator";
-import { COVER_REF } from "./create-content.dto";
+import { AGE_RATINGS, COVER_REF, DAY } from "./create-content.dto";
 
-/** Seuls les champs envoyés sont modifiés. Un artiste vide retire l’artiste. */
+/** Seuls les champs envoyés sont modifiés. Vide retire l’artiste ou la date de fin. */
 export class UpdateContentDto {
   @IsOptional()
   @IsString()
@@ -24,6 +27,22 @@ export class UpdateContentDto {
   @IsString()
   @MaxLength(5000)
   synopsis?: string;
+
+  @IsOptional()
+  @IsIn(AGE_RATINGS)
+  ageRating?: string;
+
+  @IsOptional()
+  @Matches(DAY, { message: "Date de début invalide." })
+  @IsISO8601({ strict: true })
+  publishedAtStart?: string;
+
+  @ValidateIf(
+    (dto) => dto.publishedAtEnd !== undefined && dto.publishedAtEnd !== ""
+  )
+  @Matches(DAY, { message: "Date de fin invalide." })
+  @IsISO8601({ strict: true })
+  publishedAtEnd?: string;
 
   @IsOptional()
   @Matches(COVER_REF, { message: "coverPath invalide." })

@@ -93,7 +93,10 @@ class _DjelisonScreenState extends State<DjelisonScreen> {
         selection.audio.map((c) async {
           try {
             final url = await repo.getStreamToken(
-                contentId: c.id, episodeId: episodeIdOf(c));
+                contentId: c.id,
+                episodeId: episodeIdOf(c),
+                profileId:
+                    profile is ProfileReady ? profile.selected?.id : null);
             return AudioTrack(
               contentId: c.id,
               episodeId: episodeIdOf(c),

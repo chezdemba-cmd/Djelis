@@ -1,4 +1,6 @@
 import {
+  IsIn,
+  IsISO8601,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -15,6 +17,10 @@ export const COVER_REF = /^volume:[a-f0-9]{64}\.(png|jpg|webp)$/;
 // URL YouTube acceptée (l'ID exact est extrait côté service).
 const YOUTUBE_URL =
   /^https?:\/\/(www\.|m\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)\/.+/i;
+
+// Jours au format AAAA-MM-JJ, en temps universel. Le dernier jour est inclus.
+export const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const AGE_RATINGS = ["G", "12+", "16+", "18+"];
 
 export class CreateContentDto {
   @IsString()
@@ -48,13 +54,17 @@ export class CreateContentDto {
   synopsis?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(40)
+  @IsIn(AGE_RATINGS)
+  ageRating?: string;
+
+  @IsOptional()
+  @Matches(DAY, { message: "Date de début invalide." })
+  @IsISO8601({ strict: true })
   publishedAtStart?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(40)
+  @Matches(DAY, { message: "Date de fin invalide." })
+  @IsISO8601({ strict: true })
   publishedAtEnd?: string;
 
   // Source A : fichier envoyé sur le serveur. Requis sauf si une URL

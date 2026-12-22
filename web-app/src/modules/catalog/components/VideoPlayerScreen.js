@@ -6,6 +6,7 @@ import { useSession } from "@/shared/session/SessionContext";
 
 export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
   const { currentProfile } = useSession();
+  const profileId = currentProfile?.id || null;
   const contentId = videoItem?.contentId || videoItem?.id;
   const episodeId = videoItem?.episodeId || null;
   const youtubeId = videoItem?.youtubeId || videoItem?.youtube_id || null;
@@ -27,7 +28,7 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
     typeof window !== "undefined" && localStorage.getItem("djelis_data_saver") === "1"
   );
 
-  useMediaProgress(videoRef, contentId, episodeId, currentProfile?.id || null);
+  useMediaProgress(videoRef, contentId, episodeId, profileId);
 
   // Résout l'URL de lecture (signée, courte durée) à chaque ouverture du lecteur.
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
         setPlaybackError(null);
         setVideoUrl(null);
       }
-      const url = await getPlaybackUrl(contentId, episodeId);
+      const url = await getPlaybackUrl(contentId, episodeId, profileId);
       if (cancelled) return;
       if (url) setVideoUrl(url);
       else
@@ -65,7 +66,7 @@ export default function VideoPlayerScreen({ isOpen, onClose, videoItem }) {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, videoItem, contentId, episodeId, youtubeId]);
+  }, [isOpen, videoItem, contentId, episodeId, youtubeId, profileId]);
 
   // Charge la source vidéo : hls.js pour les manifests HLS sur les navigateurs
   // sans support natif (Chrome/Firefox/Android), lecture directe sinon (Safari, MP4).

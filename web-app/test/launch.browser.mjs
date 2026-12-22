@@ -100,6 +100,8 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
     }
     if (pathname.endsWith("/stream/token")) {
       streams++;
+      // Le serveur refuse un titre réservé aux adultes sans le profil.
+      assert.equal(body.profile_id, "primary");
       return send({}, 403);
     }
     if (pathname.includes("/favorites")) {

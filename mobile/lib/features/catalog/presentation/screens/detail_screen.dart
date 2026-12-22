@@ -6,6 +6,12 @@ import '../../../../core/theme/app_theme.dart';
 import '../../data/models/content_model.dart';
 import '../../data/repositories/catalog_repository.dart';
 import '../../../downloads/downloads.dart';
+import '../../../profile/profile.dart';
+
+String? _selectedProfileId(BuildContext context) {
+  final state = context.read<ProfileBloc>().state;
+  return state is ProfileReady ? state.selected?.id : null;
+}
 
 class DetailScreen extends StatefulWidget {
   final String contentId;
@@ -73,6 +79,7 @@ class _DetailScreenState extends State<DetailScreen> {
       final signedUrl = await context.read<CatalogRepository>().getStreamToken(
             contentId: widget.contentId,
             episodeId: episode?.id,
+            profileId: _selectedProfileId(context),
           );
       if (!mounted) return;
       final displayTitle = _content?.title ?? widget.title;
@@ -389,6 +396,7 @@ class _DownloadButtonState extends State<DownloadButton> {
       final signedUrl = await context.read<CatalogRepository>().getStreamToken(
             contentId: widget.contentId,
             episodeId: widget.episodeId,
+            profileId: _selectedProfileId(context),
           );
       if (!mounted) return;
 

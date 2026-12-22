@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
+import { visibleNow } from "../catalog/public";
 import { PaymentStatus, SubscriptionStatus, Prisma } from "@prisma/client";
 import {
   verifyWaveSignature,
@@ -101,7 +102,7 @@ export class PaymentsService {
 
     this.requireCheckout(normalizedGateway);
     const content = await this.prisma.content.findFirst({
-      where: { id: contentId, isActive: true },
+      where: { id: contentId, ...visibleNow() },
     });
     if (!content) {
       throw new NotFoundException("Contenu introuvable.");

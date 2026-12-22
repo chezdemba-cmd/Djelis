@@ -54,7 +54,7 @@ function MediaLibrary({ profile, screen: Screen, item }) {
     }
 
     const direct = !item.requiresPlaybackToken && item.audioUrl && !item.audioUrl.includes("soundhelix");
-    const audioUrl = direct ? item.audioUrl : await getPlaybackUrl(item.contentId, item.episodeId);
+    const audioUrl = direct ? item.audioUrl : await getPlaybackUrl(item.contentId, item.episodeId, profile.id);
     if (sequence !== request.current) return;
     if (!audioUrl || audioUrl.includes("soundhelix")) {
       setError("Lecture indisponible. Vérifiez votre connexion et vos droits d’accès.");

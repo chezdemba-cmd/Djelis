@@ -186,6 +186,7 @@ model Content {
   isPremium        Boolean           @default(true)
   isActive         Boolean           @default(true)
   publishedAt      DateTime?
+  unpublishedAt    DateTime? // fin de diffusion, exclue
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
   episodes         Episode[]

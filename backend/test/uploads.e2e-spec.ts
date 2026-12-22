@@ -210,4 +210,118 @@ describe("Envoi de fichiers et modification des fiches", () => {
     await edit({ artist: "" }).expect(200);
     expect((await sheet()).artist).toBe("");
   });
+
+  it("respecte les dates de diffusion et le profil Jeunesse", async () => {
+    const mediaPath = await upload("media", mp3);
+    const day = (offset: number) =>
+      new Date(Date.now() + offset * 24 * 3600 * 1000)
+        .toISOString()
+        .slice(0, 10);
+    const title = `Diffusion ${stamp}`;
+    const item = {
+      title,
+      type: "Audio / Podcast",
+      section: "sons",
+      category: "Rap",
+      mediaPath,
+    };
+    const create = (changes: object) =>
+      call("post", `${admin}/contents`).send({ ...item, ...changes });
+    await create({ publishedAtStart: "2026-02-31" }).expect(400);
+    await create({ publishedAtStart: "demain" }).expect(400);
+    await create({ ageRating: "libre" }).expect(400);
+    await create({
+      publishedAtStart: day(2),
+      publishedAtEnd: day(1),
+    }).expect(400);
+
+    const { body: created } = await create({
+      publishedAtStart: day(1),
+      publishedAtEnd: day(1),
+    }).expect(201);
+    const id = created.id;
+    const edit = (body: object) =>
+      call("patch", `${admin}/contents/${id}`).send(body);
+
+    const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+    const profile = (name: string, isChild: boolean) =>
+      prisma.profile.create({ data: { userId: user.id, name, isChild } });
+    const adult = (await profile("Adulte", false)).id;
+    const child = (await profile("Enfant", true)).id;
+    const token = (profile_id?: string) =>
+      call("post", "/api/v1/stream/token").send({ content_id: id, profile_id });
+    const favorite = (profile_id: string) =>
+      call("post", `/api/v1/favorites/${id}`).send({ profile_id });
+    const favorites = async (profile_id: string) =>
+      (await call("get", `/api/v1/favorites?profile_id=${profile_id}`)).body
+        .length;
+    const history = async (profile_id: string) =>
+      (await call("get", `/api/v1/stream/history?profile_id=${profile_id}`))
+        .body.length;
+    // Fiche, liste, recherche et sélection suivent la même règle.
+    const visible = async () => {
+      const api = "/api/v1/catalog/";
+      const seen = [
+        (await request(server).get(`${api}contents/${id}`)).status === 200,
+      ];
+      for (const path of [
+        "contents?type=audio&limit=50",
+        `search?q=${encodeURIComponent(title)}`,
+      ]) {
+        const { text } = await request(server)
+          .get(api + path)
+          .expect(200);
+        seen.push(text.includes(id));
+      }
+      expect(new Set(seen).size).toBe(1);
+      return seen[0];
+    };
+
+    // Planifié
+    expect(await visible()).toBe(false);
+    await token(adult).expect(404);
+    expect((await favorite(adult)).body.success).toBe(false);
+
+    // Le dernier jour est inclus, le lendemain est exclu.
+    await edit({ publishedAtStart: day(-2), publishedAtEnd: day(0) }).expect(
+      200
+    );
+    expect(await visible()).toBe(true);
+    await token().expect(200);
+    for (const profileId of [adult, child]) {
+      expect((await favorite(profileId)).body.success).toBe(true);
+      await prisma.watchHistory.create({
+        data: { profileId, contentId: id, progressSeconds: 10 },
+      });
+      expect(await history(profileId)).toBe(1);
+    }
+    await edit({ publishedAtEnd: day(-3) }).expect(400);
+    await edit({ publishedAtEnd: day(-1) }).expect(200);
+    expect(await visible()).toBe(false);
+    await token(adult).expect(404);
+    expect(await favorites(adult)).toBe(0);
+    expect(await history(adult)).toBe(0);
+    await edit({ title }).expect(200);
+    expect(await visible()).toBe(false);
+    await edit({ publishedAtEnd: "" }).expect(200);
+    expect(await visible()).toBe(true);
+
+    // Réservé aux profils adultes du compte
+    const other = await prisma.user.create({
+      data: {
+        email: `autre-${stamp}@example.com`,
+        passwordHash: "x",
+        profiles: { create: { name: "Autre" } },
+      },
+      include: { profiles: true },
+    });
+    await edit({ ageRating: "16+" }).expect(200);
+    for (const refused of [undefined, "x", child, other.profiles[0].id])
+      await token(refused).expect(403);
+    await prisma.user.delete({ where: { id: other.id } });
+    await token(adult).expect(200);
+    expect((await favorite(child)).body.success).toBe(false);
+    expect([await favorites(child), await favorites(adult)]).toEqual([0, 1]);
+    expect([await history(child), await history(adult)]).toEqual([0, 1]);
+  });
 });

@@ -118,8 +118,11 @@ class CatalogRepository {
   }
 
   /// Fetches a signed streaming URL from the backend.
+  ///
+  /// Le serveur refuse un titre hors Jeunesse sans profil adulte.
   Future<String> getStreamToken({
     required String contentId,
+    required String? profileId,
     String? episodeId,
     String quality = 'auto',
   }) async {
@@ -128,6 +131,7 @@ class CatalogRepository {
       data: {
         'content_id': contentId,
         if (episodeId != null) 'episode_id': episodeId,
+        if (profileId != null) 'profile_id': profileId,
         if (quality != 'auto') 'quality': quality,
       },
     );

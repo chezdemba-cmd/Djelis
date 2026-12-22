@@ -15,6 +15,7 @@ import { JwtAuthGuard } from "../auth/access";
 import { stripMediaRefs } from "./media-sanitizer";
 import { needsToken, volumePlayback } from "./volume-media";
 import { trustedCountry } from "./trusted-country";
+import { isKidsFriendly, visibleNow } from "./visibility";
 
 const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "media";
 // Durée de validité de l'URL signée renvoyée au lecteur (assez pour un long-métrage).
@@ -116,7 +117,7 @@ export class StreamController {
       profileId: profile.id,
       isFinished: false,
       progressSeconds: { gt: 0 },
-      content: { isActive: true, ...(type ? { type } : {}) },
+      content: { ...visibleNow(), ...(type ? { type } : {}) },
     };
 
     const history = await this.prisma.watchHistory.findMany({
@@ -131,7 +132,10 @@ export class StreamController {
       take: 10,
     });
 
-    return history.map(({ content, episode, ...row }) => {
+    const allowed = profile.isChild
+      ? history.filter(({ content }) => isKidsFriendly(content.ageRating))
+      : history;
+    return allowed.map(({ content, episode, ...row }) => {
       const safe = stripMediaRefs({
         ...content,
         episodes: episode ? [episode] : [],
@@ -147,7 +151,8 @@ export class StreamController {
   async getStreamToken(
     @Req() req: any,
     @Body("content_id") contentId: string,
-    @Body("episode_id") episodeId?: string
+    @Body("episode_id") episodeId?: string,
+    @Body("profile_id") profileId?: string
   ) {
     if (
       typeof contentId !== "string" ||
@@ -175,12 +180,29 @@ export class StreamController {
     }
 
     const content = await this.prisma.content.findFirst({
-      where: { id: contentId, isActive: true },
+      where: { id: contentId, ...visibleNow() },
       include: { episodes: { orderBy: { episodeNumber: "asc" } } },
     });
 
     if (!content) {
       throw new HttpException("Contenu introuvable", HttpStatus.NOT_FOUND);
+    }
+
+    // Un titre hors Jeunesse demande un profil adulte du compte. Sans profil
+    // transmis, la lecture est refusée.
+    if (!isKidsFriendly(content.ageRating)) {
+      const adult =
+        typeof profileId === "string" &&
+        UUID_RE.test(profileId) &&
+        (await this.prisma.profile.findFirst({
+          where: { id: profileId, userId: req.user.id, isChild: false },
+        }));
+      if (!adult) {
+        throw new HttpException(
+          "Ce titre n'est pas disponible pour ce profil.",
+          HttpStatus.FORBIDDEN
+        );
+      }
     }
 
     // Mode lancement : DjaaSoo (vidéo) fermé au public ; DjeliSon (audio)

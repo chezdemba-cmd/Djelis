@@ -9,6 +9,19 @@ import { UpdateContentDto } from "./dto/update-content.dto";
 import { ClassifyAudioDto } from "./dto/classify-audio.dto";
 import { classifyAudio, isStored, selectedGenre } from "../catalog/public";
 
+// Le dernier jour choisi est inclus : la diffusion cesse le lendemain à 0 h UTC.
+const firstMoment = (day: string) => new Date(day + "T00:00:00Z");
+const afterDay = (day: string) =>
+  new Date(firstMoment(day).getTime() + 24 * 3600 * 1000);
+
+function assertPeriod(start: Date | null, end: Date | null) {
+  if (start && end && end <= start) {
+    throw new BadRequestException(
+      "La fin de diffusion doit suivre le début de diffusion."
+    );
+  }
+}
+
 @Injectable()
 export class AdminService {
   // Une lecture n'est comptée comme "vue" qu'au-delà de ce seuil de visionnage
@@ -166,16 +179,30 @@ export class AdminService {
   async updateContent(id: string, dto: UpdateContentDto) {
     const content = await this.prisma.content.findUnique({
       where: { id },
-      select: { id: true },
+      select: { publishedAt: true, unpublishedAt: true },
     });
     if (!content) throw new NotFoundException("Contenu non trouvé");
     this.assertStored(dto.coverPath);
+    const publishedAt = dto.publishedAtStart
+      ? firstMoment(dto.publishedAtStart)
+      : content.publishedAt;
+    const unpublishedAt =
+      dto.publishedAtEnd === undefined
+        ? content.unpublishedAt
+        : dto.publishedAtEnd
+        ? afterDay(dto.publishedAtEnd)
+        : null;
+    if (dto.publishedAtStart || dto.publishedAtEnd)
+      assertPeriod(publishedAt, unpublishedAt);
     return this.prisma.content.update({
       where: { id },
       data: {
         title: dto.title,
         synopsis: dto.synopsis,
         thumbnailUrl: dto.coverPath,
+        ageRating: dto.ageRating,
+        publishedAt,
+        unpublishedAt,
         ...(dto.artist !== undefined && {
           creatorId: (await this.creatorFor(dto.artist))?.id ?? null,
         }),
@@ -220,6 +247,13 @@ export class AdminService {
     this.assertStored(dto.coverPath);
 
     const contentType = dto.type === "Audio / Podcast" ? "AUDIO" : "VIDEO";
+    const publishedAt = dto.publishedAtStart
+      ? firstMoment(dto.publishedAtStart)
+      : new Date();
+    const unpublishedAt = dto.publishedAtEnd
+      ? afterDay(dto.publishedAtEnd)
+      : null;
+    assertPeriod(publishedAt, unpublishedAt);
     const mediaUrl = youtubeId ? null : dto.mediaPath;
     if (contentType === "VIDEO" && mediaUrl && !mediaUrl.endsWith(".mp4")) {
       throw new BadRequestException("Une vidéo doit être au format MP4.");
@@ -269,9 +303,9 @@ export class AdminService {
         categoryId: genre.categoryId,
         genreId: genre.id,
         creatorId: creator?.id,
-        publishedAt: dto.publishedAtStart
-          ? new Date(dto.publishedAtStart)
-          : new Date(),
+        ageRating: dto.ageRating,
+        publishedAt,
+        unpublishedAt,
         isActive: true,
       },
     });

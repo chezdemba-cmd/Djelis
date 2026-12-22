@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import '@/modules/admin/admin.css';
 import { DjelisonFields, EditClassification } from './DjelisonFields';
 import EditDetails, { COVER_TYPES } from './EditDetails';
-import { adminRequest, uploadFile } from '../data/admin';
+import { adminRequest, AGE_RATINGS, firstDay, lastDay, statusOf, uploadFile } from '../data/admin';
 import { authHeader } from '@/shared/auth/authClient';
 
 export default function AdminScreen({ onBack }) {
@@ -26,6 +26,7 @@ export default function AdminScreen({ onBack }) {
     category: '',
     customCategory: '',
     synopsis: '',
+    ageRating: 'G',
     publishedAtStart: '',
     publishedAtEnd: '',
     sourceMode: 'upload', // 'upload' (fichier) | 'youtube' (lien gratuit)
@@ -155,6 +156,7 @@ export default function AdminScreen({ onBack }) {
           ...(uploadData.type === 'Audio / Podcast' ? { section: uploadData.section } : {}),
           category: uploadData.category === 'autre' ? uploadData.customCategory : uploadData.category,
           synopsis: uploadData.synopsis,
+          ageRating: uploadData.ageRating,
           publishedAtStart: uploadData.publishedAtStart || undefined,
           publishedAtEnd: uploadData.publishedAtEnd || undefined,
           ...(mediaPath ? { mediaPath } : {}),
@@ -164,7 +166,7 @@ export default function AdminScreen({ onBack }) {
       });
 
       alert(`Upload réussi ! Le contenu "${uploadData.title}" a été ajouté.`);
-      setUploadData({ ...uploadData, title: '', artist: '', synopsis: '', youtubeUrl: '', file: null, coverFile: null });
+      setUploadData({ ...uploadData, title: '', artist: '', synopsis: '', ageRating: 'G', publishedAtStart: '', publishedAtEnd: '', youtubeUrl: '', file: null, coverFile: null });
       fetchAdminData();
       setActiveTab('content');
     } catch (err) {
@@ -246,12 +248,15 @@ export default function AdminScreen({ onBack }) {
             </thead>
             <tbody>
               {contents.map(c => {
-                const isScheduled = new Date(c.publishedAt) > new Date();
+                const status = statusOf(c);
+                const age = AGE_RATINGS.find(([id]) => id === c.ageRating && id !== 'G');
+                const french = value => value.split('-').reverse().join('/');
                 return (
                   <tr key={c.id} style={{ borderBottom: '1px solid #333' }}>
                     <td style={{ padding: '12px 8px', fontWeight: 'bold' }}>
                       {c.title}
                       {c.creator && <small style={{ display: 'block', color: '#aaa', fontWeight: 400 }}>{c.creator.displayName}</small>}
+                      {age && <small style={{ display: 'block', color: '#ffb300', fontWeight: 400 }}>{age[1]}</small>}
                     </td>
                     <td style={{ padding: '12px 8px' }}>
                       {c.type !== 'AUDIO' ? c.type : (
@@ -261,15 +266,11 @@ export default function AdminScreen({ onBack }) {
                         />
                       )}
                     </td>
-                    <td style={{ padding: '12px 8px', color: isScheduled ? '#ffb300' : 'white' }}>
-                      {c.publishedAtStart || c.publishedAt} {isScheduled && "(Planifié)"}
+                    <td style={{ padding: '12px 8px' }}>
+                      {french(firstDay(c))}{c.unpublishedAt && ` au ${french(lastDay(c))}`}
                     </td>
                     <td style={{ padding: '12px 8px' }}>
-                      {c.isActive ? (
-                        <span style={{ color: '#4caf50', backgroundColor: 'rgba(76, 175, 80, 0.2)', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>En ligne</span>
-                      ) : (
-                        <span style={{ color: '#f44336', backgroundColor: 'rgba(244, 67, 54, 0.2)', padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>Suspendu</span>
-                      )}
+                      <span style={{ color: status.color, backgroundColor: `${status.color}33`, padding: '4px 8px', borderRadius: '4px', fontSize: '12px' }}>{status.label}</span>
                     </td>
                     <td style={{ padding: '12px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button
@@ -387,11 +388,18 @@ export default function AdminScreen({ onBack }) {
                 <small style={{ color: '#888' }}>Laissez vide pour publier immédiatement.</small>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', flex: 1 }}>
-                <label>Date de fin de diffusion</label>
-                <input type="date" value={uploadData.publishedAtEnd} onChange={e => setUploadData({...uploadData, publishedAtEnd: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }} />
+                <label>Dernier jour de diffusion</label>
+                <input type="date" min={uploadData.publishedAtStart} value={uploadData.publishedAtEnd} onChange={e => setUploadData({...uploadData, publishedAtEnd: e.target.value})} style={{ padding: '10px', borderRadius: '4px', border: '1px solid #444', background: '#111', color: 'white' }} />
                 <small style={{ color: '#888' }}>Laissez vide si indéfini.</small>
               </div>
             </div>
+
+            <label className="admin-genre">Public
+              <select value={uploadData.ageRating} onChange={e => setUploadData({...uploadData, ageRating: e.target.value})}>
+                {AGE_RATINGS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+              <small style={{ color: '#888' }}>À partir de 12 ans, le titre disparaît des pages publiques et des profils Jeunesse.</small>
+            </label>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
               <label>Présentation</label>
