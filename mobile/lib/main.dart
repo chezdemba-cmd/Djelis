@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -21,6 +22,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 Future<void> main() async {
   await runZonedGuarded<Future<void>>(() async {
     WidgetsFlutterBinding.ensureInitialized();
+    LicenseRegistry.addLicense(() async* {
+      final license = await rootBundle.loadString('assets/fonts/OFL.txt');
+      yield LicenseEntryWithLineBreaks(const ['Outfit'], license);
+    });
 
     try {
       await dotenv.load(fileName: ".env");
@@ -116,8 +121,7 @@ class DjelisApp extends StatelessWidget {
           ),
         ],
         child: BlocListener<AuthBloc, AuthState>(
-          listenWhen: (prev, curr) =>
-              prev.runtimeType != curr.runtimeType,
+          listenWhen: (prev, curr) => prev.runtimeType != curr.runtimeType,
           listener: (context, state) {
             final profileBloc = context.read<ProfileBloc>();
             if (state is AuthAuthenticated) {

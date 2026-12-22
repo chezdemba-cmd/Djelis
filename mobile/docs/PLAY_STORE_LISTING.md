@@ -19,54 +19,25 @@ Ce document contient le brouillon de fiche Play Store pour la V1 de lancement :
 
 ## Description courte
 
-> Écoutez les musiques, récits, contes et podcasts qui font vivre nos cultures.
-
-La description courte doit rester sous 80 caractères dans la Play Console.
+> Découvrez la musique et les clips d’Afrique de l’Ouest avec DjeliSon.
 
 ## Description complète
 
-> Djeli'S met les cultures ouest-africaines au premier plan.
+> Avec DjeliSon, explorez le catalogue de Djeli’S, choisissez un profil et lancez un morceau ou un clip. Utilisez le profil Jeunesse pour filtrer les contenus proposés.
 >
-> Avec DjeliSon, découvrez et écoutez des musiques, récits oraux, contes et
-> podcasts. Retrouvez vos contenus, reprenez votre écoute et profitez de la
-> lecture audio en arrière-plan depuis votre téléphone.
+> L’accès est gratuit avec un compte pendant le lancement. Certains clips s’ouvrent dans un lecteur YouTube intégré. L’espace vidéo DjaaSoo arrivera plus tard.
 >
-> DjaaSoo, l'univers vidéo de Djeli'S consacré au cinéma, aux séries, aux
-> documentaires et aux spectacles, sera proposé prochainement.
->
-> Fonctionnalités de cette première version :
->
-> • catalogue audio DjeliSon ;
-> • lecture en arrière-plan et commandes depuis l'écran verrouillé ;
-> • profils utilisateurs, dont un profil Jeunesse ;
-> • favoris et reprise de lecture ;
-> • téléchargements disponibles pendant une durée limitée ;
-> • suppression du compte directement depuis l'application.
->
-> Djeli'S — Racines. Récits. Réalité.
+> Djeli’S — Racines. Récits. Réalité.
 
-Ne pas annoncer les abonnements, paiements ou locations tant que le mode V1 est
-actif et que les passerelles n'ont pas été validées en production.
+## Notes de version 1.0.0
 
-## Notes de version — 1.0.0
+> Première version de DjeliSon avec le catalogue musical, les profils et le lecteur de clips.
 
-> Première version de Djeli'S.
->
-> Découvrez DjeliSon, écoutez vos contenus en arrière-plan, gérez vos profils et
-> retrouvez facilement vos favoris. L'univers vidéo DjaaSoo arrive bientôt.
+## Éléments graphiques
 
-## Éléments graphiques à fournir
-
-Les sources officielles sont absentes du dépôt. Voir `ANDROID_ASSETS.md`.
-
-- [ ] Icône Play Store 512 × 512 px.
-- [ ] Bannière 1024 × 500 px.
-- [ ] Au moins deux captures d'écran de téléphone.
-- [ ] Icône applicative et icône adaptative.
-- [ ] Logo du splash screen.
-
-Captures recommandées : accueil DjeliSon, catalogue, lecteur audio, commandes
-sur écran verrouillé, téléchargements et écran Compte.
+- [x] Icônes Android et écran de démarrage, voir [le guide](ANDROID_ASSETS.md).
+- [ ] Valider le visuel de la fiche à partir de `web-app/public/icons/djelis-512.png`.
+- [ ] Préparer une bannière et des captures du catalogue et du lecteur avec des contenus autorisés.
 
 ## Déclarations Play Console à compléter
 
@@ -82,23 +53,6 @@ sur écran verrouillé, téléchargements et écran Compte.
 
 ## Blocages avant soumission
 
-- [ ] Remplacer l'icône Flutter par l'identité graphique officielle.
-- [ ] Définir juridiquement les durées de conservation dans la politique de
-      confidentialité ; la page contient encore « À DÉFINIR AVANT PUBLICATION ».
-- [ ] Confirmer que `privacy@djelis.com`, `contact@djelis.com` et
-      `support@djelis.com` reçoivent réellement les messages.
-- [ ] Confirmer que le domaine `djelis.com` et les trois pages publiques sont
-      disponibles sans authentification.
-- [ ] Produire un nouvel AAB après intégration des visuels officiels.
-
-## Résultats techniques validés le 13 septembre 2026
-
-- Backend : 24 tests réussis et build de production réussi.
-- Web : lint et build de production réussis.
-- Mobile : analyse Flutter sans erreur et 11 tests réussis.
-- AAB : archive signée et vérifiable avec `jarsigner`.
-
-Sous Windows, Flutter 3.47.2 génère un fichier de test invalide lorsque le
-chemin du projet contient une apostrophe (`Djeli'S`). Les tests ont donc été
-exécutés via une jonction temporaire sans apostrophe ; le code testé est bien
-celui du dépôt.
+- [ ] Confirmer les durées de conservation, la politique de confidentialité et la réception des demandes aux adresses de contact.
+- [ ] Vérifier les droits de diffusion et la correspondance des clips avec les titres du catalogue.
+- [ ] Vérifier la clé d’envoi et le numéro de version dans le compte Play du propriétaire avant le premier dépôt. Le fichier APK généré sur GitHub sert aux essais. Voir [la signature](ANDROID_SIGNING.md) pour l’archive de distribution.

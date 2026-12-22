@@ -127,120 +127,125 @@ class _LoginScreenState extends State<LoginScreen> {
           backgroundColor: AppTheme.darkBackground,
           body: SafeArea(
             child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0, vertical: 16.0),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: 20),
-                      // Brand Logo
-                      Center(
-                        child: Text(
-                          "Djeli'S",
-                          style: Theme.of(context)
-                              .textTheme
-                              .displayMedium
-                              ?.copyWith(
-                                color: AppTheme.primaryGold,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: Text(
-                          'Racines. Récits. Réalité.',
-                          style:
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    color: Colors.grey,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                        ),
-                      ),
-                      const SizedBox(height: 48),
-
-                      if (showOtp) ...[
-                        // OTP View
-                        _buildOtpView(),
-                      ] else ...[
-                        // Toggle tabs: Email / Phone
-                        _buildAuthMethodToggle(),
-                        const SizedBox(height: 24),
-                        // Email or Phone input field
-                        if (!_usePhone)
-                          _buildEmailField()
-                        else
-                          _buildPhoneField(),
-                        const SizedBox(height: 16),
-                        // Password input field
-                        _buildPasswordField(),
-                        const SizedBox(height: 8),
-                        // Forgot Password button (only in email login mode)
-                        if (!_isRegistering && !_usePhone)
-                          _buildForgotPassword(),
-                      ],
-                      const SizedBox(height: 24),
-
-                      // Submit button
-                      ElevatedButton(
-                        onPressed: isLoading ? null : _submit,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryGold,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          elevation: 3,
-                        ),
-                        child: isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: Colors.black,
-                                ),
-                              )
-                            : Text(
-                                showOtp
-                                    ? 'Valider le code'
-                                    : (_isRegistering
-                                        ? "S'inscrire"
-                                        : 'Se connecter'),
-                                style: const TextStyle(
-                                  fontSize: 16,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 24.0, vertical: 16.0),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const SizedBox(height: 20),
+                        // Brand Logo
+                        Center(
+                          child: Text(
+                            "Djeli'S",
+                            style: Theme.of(context)
+                                .textTheme
+                                .displayMedium
+                                ?.copyWith(
+                                  color: AppTheme.primaryGold,
                                   fontWeight: FontWeight.bold,
                                 ),
-                              ),
-                      ),
-                      const SizedBox(height: 24),
-
-                      if (!showOtp) ...[
-                        // Divider
-                        _buildDivider(),
-                        const SizedBox(height: 20),
-                        // Mode Bascule Link (Login / Register)
-                        _buildModeBasculeLink(),
-                      ] else ...[
-                        // Back to Registration link
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              _otpPhone = null;
-                            });
-                          },
-                          child: const Text(
-                            'Retour au formulaire',
-                            style: TextStyle(color: Colors.white70),
                           ),
                         ),
+                        const SizedBox(height: 8),
+                        Center(
+                          child: Text(
+                            'Racines. Récits. Réalité.',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  color: Colors.grey,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(height: 48),
+
+                        if (showOtp) ...[
+                          // OTP View
+                          _buildOtpView(),
+                        ] else ...[
+                          // Toggle tabs: Email / Phone
+                          _buildAuthMethodToggle(),
+                          const SizedBox(height: 24),
+                          // Email or Phone input field
+                          if (!_usePhone)
+                            _buildEmailField()
+                          else
+                            _buildPhoneField(),
+                          const SizedBox(height: 16),
+                          // Password input field
+                          _buildPasswordField(),
+                          const SizedBox(height: 8),
+                          // Forgot Password button (only in email login mode)
+                          if (!_isRegistering && !_usePhone)
+                            _buildForgotPassword(),
+                        ],
+                        const SizedBox(height: 24),
+
+                        // Submit button
+                        ElevatedButton(
+                          onPressed: isLoading ? null : _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primaryGold,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            elevation: 3,
+                          ),
+                          child: isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.black,
+                                  ),
+                                )
+                              : Text(
+                                  showOtp
+                                      ? 'Valider le code'
+                                      : (_isRegistering
+                                          ? "S'inscrire"
+                                          : 'Se connecter'),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        if (!showOtp) ...[
+                          // Divider
+                          _buildDivider(),
+                          const SizedBox(height: 20),
+                          // Mode Bascule Link (Login / Register)
+                          _buildModeBasculeLink(),
+                        ] else ...[
+                          // Back to Registration link
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _otpPhone = null;
+                              });
+                            },
+                            child: const Text(
+                              'Retour au formulaire',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -452,8 +457,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildModeBasculeLink() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           _isRegistering ? "Déjà un compte ?" : "Pas encore de compte ?",

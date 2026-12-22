@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   // Vibrant African-inspired Palette (Amber gold, Warm bronze, Crimson accent)
@@ -22,7 +21,7 @@ class AppTheme {
         secondary: secondaryOrange,
         surface: Colors.white,
       ),
-      textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
+      fontFamily: 'Outfit',
     );
   }
 
@@ -42,12 +41,12 @@ class AppTheme {
         color: darkCard,
         elevation: 0,
       ),
-      textTheme: GoogleFonts.outfitTextTheme(
-        ThemeData.dark().textTheme.apply(
-              bodyColor: const Color(0xFFF5F5F7),
-              displayColor: Colors.white,
-            ),
-      ),
+      fontFamily: 'Outfit',
+      textTheme: ThemeData.dark().textTheme.apply(
+            fontFamily: 'Outfit',
+            bodyColor: const Color(0xFFF5F5F7),
+            displayColor: Colors.white,
+          ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: darkSurface,
         selectedItemColor: primaryGold,
