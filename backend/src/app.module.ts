@@ -7,6 +7,7 @@ import { join } from "path";
 import Redis from "ioredis";
 import { createKeyv } from "@keyv/redis";
 import { RedisThrottlerStorage } from "./common/redis-throttler.storage";
+import { throttleTracker } from "./common/throttle-tracker";
 
 // Redis partagé entre instances serverless (rate-limit + cache). Absent =>
 // throttler et cache restent en mémoire (comportement actuel). Voir REDIS.md.
@@ -39,7 +40,8 @@ import { PrismaModule } from "./prisma.module";
       }),
     }),
     ThrottlerModule.forRoot({
-      throttlers: [{ ttl: 60000, limit: 100 }], // 100 req/min/IP
+      throttlers: [{ ttl: 60000, limit: 100 }], // 100 req/min par route et par visiteur
+      getTracker: throttleTracker,
       storage: throttlerStorage,
     }),
     ServeStaticModule.forRoot({

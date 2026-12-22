@@ -34,6 +34,8 @@ REDIS_URL=rediss://default:xxxxx@xxxx.upstash.io:6379
 
 ## Limitation des requêtes
 
+Les quotas s'appliquent par route et par visiteur (`src/common/throttle-tracker.ts`). La clé est l'adresse du client, lue dans `X-Forwarded-For` uniquement si la requête vient d'un proxy du réseau privé (Traefik). Les appels authentifiés, ainsi que le renouvellement et la déconnexion relayés par le serveur Next, sont comptés par compte d'après un jeton vérifié. La connexion, l'inscription et les codes restent comptés par adresse. Les adresses IPv6 sont regroupées par /64. Le port de l'API ne doit être joignable que par Traefik.
+
 `app.module.ts` utilise `RedisThrottlerStorage` avec ioredis lorsque `REDIS_URL` est définie. Le délai maximal par commande est de 1,5 seconde. Les commandes émises hors connexion ne sont pas mises en attente.
 
 Si une commande échoue, chaque processus applique les mêmes quotas dans une table locale limitée à 10 000 clés. Les clés expirées sont purgées à la demande, au plus une fois par seconde. À saturation, une nouvelle clé reçoit HTTP 429 avec un délai de réessai d’une seconde. Les blocages actifs restent en place.

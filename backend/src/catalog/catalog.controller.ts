@@ -1,6 +1,14 @@
-import { Controller, Get, Param, Query, UseInterceptors } from "@nestjs/common";
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Param,
+  Query,
+  UseInterceptors,
+} from "@nestjs/common";
 import { CacheInterceptor, CacheTTL } from "@nestjs/cache-manager";
 import { CatalogService } from "./catalog.service";
+import { pagination } from "./pagination";
 
 @Controller(["catalog", "catalogue"])
 export class CatalogController {
@@ -28,8 +36,10 @@ export class CatalogController {
     @Query("page") page?: string,
     @Query("limit") limit?: string
   ) {
-    const pageNum = page ? parseInt(page, 10) : 1;
-    const limitNum = limit ? parseInt(limit, 10) : 20;
+    if (categoryId && !/^\d{1,9}$/.test(categoryId)) {
+      throw new BadRequestException("Catégorie invalide.");
+    }
+    const { page: pageNum, limit: limitNum } = pagination(page, limit, 20);
     return this.catalogService.getContents(
       type,
       categoryId,
@@ -55,8 +65,7 @@ export class CatalogController {
     @Query("page") page?: string,
     @Query("limit") limit?: string
   ) {
-    const pageNum = page ? parseInt(page, 10) : 1;
-    const limitNum = limit ? parseInt(limit, 10) : 10;
+    const { page: pageNum, limit: limitNum } = pagination(page, limit, 10);
     return this.catalogService.search(query || "", pageNum, limitNum);
   }
 }

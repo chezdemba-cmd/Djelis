@@ -44,6 +44,12 @@ function corsConfig() {
 }
 
 export function configure(app: INestApplication): void {
+  // Traefik (Coolify) joint l'API par le réseau privé Docker et écrit l'adresse
+  // du visiteur dans X-Forwarded-For. Seuls ces pairs privés sont crus.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .set("trust proxy", ["loopback", "linklocal", "uniquelocal"]);
   app.use(helmet());
   app.setGlobalPrefix("api/v1");
   app.enableCors(corsConfig());
