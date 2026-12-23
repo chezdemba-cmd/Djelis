@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSession } from "@/shared/session/SessionContext";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
+import { SOCIAL_LINKS } from "@/shared/config/contact";
 import { Cover } from "@/modules/catalog";
 import styles from "./Home.module.css";
 
@@ -98,6 +99,9 @@ export default function Home({ titles }) {
       {!isAuthenticated && titles.length > 0 && <Selection titles={titles} />}
       <footer className={styles.footer}>
         <span>© Djeli’S</span>
+        {SOCIAL_LINKS.map(({ name, url }) => (
+          <a key={name} href={url} target="_blank" rel="noopener">{name}</a>
+        ))}
         <Link href="/privacy">Confidentialité</Link>
         <Link href="/terms">Conditions d’utilisation</Link>
         <Link href="/delete-account">Supprimer mon compte</Link>

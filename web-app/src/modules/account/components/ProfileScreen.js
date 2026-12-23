@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
-import { CONTACT_EMAIL } from "@/shared/config/contact";
+import { CONTACT_EMAIL, SOCIAL_LINKS } from "@/shared/config/contact";
 import { deleteMyAccount } from "@/modules/account/data";
 
 export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, onChangeProfile, openAuthModal, onOpenAdmin, currentProfile }) {
@@ -80,6 +80,13 @@ export default function ProfileScreen({ isAuthenticated, isAdmin, onLogout, onCh
                 <span className="material-icons-round" aria-hidden="true">help_outline</span>
                 <span>Contacter l’assistance</span>
               </a>
+              {SOCIAL_LINKS.map(({ name, url }) => (
+                <a key={name} href={url} target="_blank" rel="noopener" className="profile-action-item tv-focusable" style={{ textDecoration: 'none', color: 'inherit' }}>
+                  <span className="material-icons-round" aria-hidden="true">public</span>
+                  <span>Djeli’S sur {name}</span>
+                  <span className="material-icons-round arrow" aria-hidden="true">open_in_new</span>
+                </a>
+              ))}
               {!LAUNCH_MODE && (
                 <div className="profile-action-item profile-plans-btn tv-focusable" onClick={openAuthModal}>
                   <span className="material-icons-round">account_balance_wallet</span>
