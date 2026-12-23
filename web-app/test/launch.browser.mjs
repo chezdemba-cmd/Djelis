@@ -126,6 +126,12 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(10000);
+  await page.addInitScript(() => {
+    window.shared = [];
+    window.copied = [];
+    navigator.share = async data => { window.shared.push(data); };
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.copied.push(text); } } });
+  });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.route("**/*", route => {
@@ -175,6 +181,11 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await page.getByRole("article").getByRole("link", { name: "Se connecter" }).waitFor();
   assert.equal(await button("Écouter").count(), 0);
   assert.equal(streams, 0);
+  // Le partage transmet l'adresse de la fiche, sans lien de lecture.
+  await button("Partager").click();
+  assert.deepEqual(await page.evaluate(() => window.shared), [{
+    title: "Test Audio", text: "Découvre « Test Audio » sur Djeli’S", url: origin + "/djelison/audio-titre",
+  }]);
   for (const width of [320, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     assert.ok(await page.locator("main").evaluate(el => el.scrollWidth <= el.clientWidth));
@@ -276,6 +287,17 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   assert.ok(prev.x + prev.width < title.x, "La flèche doit laisser le titre lisible");
   await page.setViewportSize({ width: 390, height: 844 });
   await checkClip();
+  // Fiche publique : partage possible. Titre pour adultes : aucun bouton.
+  await button("Lire Test Adulte").waitFor();
+  assert.equal(await button("Partager · Test Adulte").count(), 0);
+  // Annuler le menu du téléphone ne copie rien. Sans ce menu, le lien est copié.
+  await page.evaluate(() => { navigator.share = async () => { throw new DOMException("", "AbortError"); }; });
+  await button("Partager · Test Musique").click();
+  assert.deepEqual(await page.evaluate(() => window.copied), []);
+  await page.evaluate(() => { navigator.share = undefined; });
+  await button("Partager · Test Musique").click();
+  await page.getByText("Lien copié", { exact: true }).waitFor();
+  assert.match((await page.evaluate(() => window.copied)).join(), /^http:\/\/localhost:3461\/djelison\/clip$/);
   await button("Ajouter aux favoris · Test Musique").click();
   await button("Retirer des favoris · Test Musique").waitFor();
   await nav("mylist");

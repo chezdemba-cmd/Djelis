@@ -73,6 +73,13 @@ export function visibleToProfile(item, profile) {
   return !profile?.isKids || isKidsFriendly(item.age || item.ageRating || item.age_rating);
 }
 
+/** Adresse de la fiche publique, ou null si le titre n'en a pas. */
+export function publicPath(item) {
+  const age = item.ageRating || item.age_rating;
+  if (item.type?.toUpperCase() !== "AUDIO" || !isKidsFriendly(age)) return null;
+  return `/djelison/${encodeURIComponent(item.slug || item.id)}`;
+}
+
 export function coverFor(item) {
   const clip = item.youtubeId || item.youtube_id;
   if (/^[A-Za-z0-9_-]{11}$/.test(clip)) return `https://i.ytimg.com/vi/${clip}/hqdefault.jpg`;
@@ -145,6 +152,7 @@ export async function getFavorites(profileId, { reportError = false } = {}) {
         contentId: item.id,
         title: item.title,
         type: item.type,
+        path: publicPath(item),
         age: item.ageRating || 'G',
         requiresPlaybackToken: Boolean(item.requiresPlaybackToken),
         synopsis: item.synopsis || "",
@@ -202,6 +210,7 @@ export async function searchCatalog(query, { page = 1, limit = 20 } = {}) {
       const { data } = await res.json();
       return (data || []).map(item => ({
         ...item,
+        path: publicPath(item),
         contentId: item.id,
         age: item.age_rating || item.ageRating || "G",
         image: coverFor(item),
@@ -237,6 +246,7 @@ export async function getDjelisonLibrary() {
       id: item.id,
       contentId: item.id,
       title: item.title,
+      path: publicPath({ ...item, type: "AUDIO" }),
       artist: item.creator?.displayName || "",
       type: "AUDIO",
       age: item.ageRating || "G",

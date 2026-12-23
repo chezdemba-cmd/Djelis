@@ -5,6 +5,7 @@ import { addFavorite, getFavorites, getPlaybackUrl, removeFavorite, visibleToPro
 import { useCatalog } from "./useCatalog";
 import MiniPlayer from "./MiniPlayer";
 import VideoPlayerScreen from "./VideoPlayerScreen";
+import ShareButton from "./ShareButton";
 import styles from "./library.module.css";
 
 // La page remonte la bibliothèque au changement de profil pour réinitialiser
@@ -105,6 +106,7 @@ export function TrackGrid({ items, library }) {
               disabled={library.pending} onClick={() => library.toggleFavorite(item)}>
               <span aria-hidden="true" className="material-icons-round">{favorite ? "favorite" : "favorite_border"}</span>
             </button>
+            <ShareButton item={item} compact />
           </article>
         );
       })}

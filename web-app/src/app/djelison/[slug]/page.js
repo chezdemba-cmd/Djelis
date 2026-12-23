@@ -1,7 +1,7 @@
 import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Cover, TrackLinks, TrackListening } from "@/modules/catalog";
+import { Cover, ShareButton, TrackLinks, TrackListening } from "@/modules/catalog";
 import { getPublicTrack } from "@/modules/catalog/data";
 import styles from "../djelison.module.css";
 
@@ -92,7 +92,10 @@ export default async function TrackPage({ params }) {
           <h1>{track.title}</h1>
           {track.artist && <p className={styles.artist}>{track.artist}</p>}
           {track.synopsis && <p className={styles.synopsis}>{track.synopsis}</p>}
-          <div className={styles.actions}><TrackListening key={track.id} track={track} /></div>
+          <div className={styles.actions}>
+            <TrackListening key={track.id} track={track} />
+            <ShareButton item={{ title: track.title, artist: track.artist, path: track.path }} />
+          </div>
         </div>
       </article>
       {others.length > 0 && (

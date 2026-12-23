@@ -1,0 +1,33 @@
+.full { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+.full button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 1px solid #ffc04480;
+  border-radius: 32px;
+  background: none;
+  color: #ffc044;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.full button:hover { background: #ffc0441f; }
+.full [role=status] { color: #d7d6d3; font-size: 15px; }
+.compact { position: absolute; right: 6px; top: 54px; display: flex; flex-direction: row-reverse; align-items: center; gap: 6px; }
+.compact button {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #111c;
+  color: white;
+  cursor: pointer;
+}
+.compact button:hover { color: #ffc044; }
+.compact [role=status]:not(:empty) { padding: 6px 10px; border-radius: 12px; background: #111e; color: white; font-size: 13px; white-space: nowrap; }
+.full button:focus-visible, .compact button:focus-visible { outline: 2px solid #ffc044; outline-offset: 3px; }
