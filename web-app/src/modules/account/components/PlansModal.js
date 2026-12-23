@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSession } from "@/shared/session/SessionContext";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
+import TermsConsent from "./TermsConsent";
 
 export default function PlansModal({ isOpen, onClose, onComplete, initialMode = "register" }) {
   const [step, setStep] = useState(1);
@@ -147,6 +148,8 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
                   </Link>
                 )}
               </div>
+
+              {!isLogin && <TermsConsent id="modal-terms" />}
 
               <button type="submit" className="modal-action-btn tv-focusable" style={{ marginTop: "24px" }}>
                 {isLogin ? "Se connecter" : (LAUNCH_MODE ? "Créer mon compte" : "Suivant : Choisir mon forfait")} <span className="material-icons-round">chevron_right</span>

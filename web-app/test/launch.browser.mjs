@@ -49,6 +49,7 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   let streams = 0;
   let adminCalls = 0;
   let deleteCalls = 0;
+  let registrations = 0;
   let allowDeletion = false;
   const mock = createServer(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", origin);
@@ -77,6 +78,7 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
       return item ? send(item) : send({ message: "Contenu introuvable" }, 404);
     }
     if (pathname.endsWith("/auth/register")) {
+      registrations++;
       const payload = { role: "USER", exp: Math.floor(Date.now() / 1000) + 600 };
       access = "local." + Buffer.from(JSON.stringify(payload)).toString("base64url") + ".test";
       return send({ access_token: access, refresh_token: "mock" });
@@ -200,8 +202,22 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   assert.equal(await button("Téléphone").count(), 0);
   await page.locator("input[type=email]").fill("test@example.org");
   await page.locator("input[type=password]").fill("ExamplePassword123");
+  // Sans acceptation des conditions, aucun compte n'est demandé au serveur.
+  const consent = page.getByRole("checkbox", { name: /conditions d’utilisation/ });
+  assert.equal(await consent.isChecked(), false);
+  assert.equal(await page.locator('form a[href="/terms"][target="_blank"]').count(), 1);
+  await page.locator("button[type=submit]").click();
+  await page.getByText("Acceptez les conditions d’utilisation", { exact: false }).waitFor();
+  assert.equal(registrations, 0);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.locator(".login-card").evaluate(el => el.scrollWidth <= el.clientWidth));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await consent.check();
   await page.locator("button[type=submit]").click();
   await button("Principal").click();
+  assert.equal(registrations, 1);
   await nav("djelison");
   await button("Lire Test Audio").waitFor();
   // Menus déroulants jusqu'à 790 px, boutons au-delà.

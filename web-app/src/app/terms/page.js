@@ -11,7 +11,7 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage path="/terms" title="Conditions générales d’utilisation" updated="22 décembre 2026">
+    <LegalPage path="/terms" title="Conditions générales d’utilisation" updated="23 décembre 2026">
       <section>
         <h2>1. Objet du Service</h2>
         <p>
@@ -37,7 +37,21 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>2. Inscription et Sécurité du Compte</h2>
+        <h2>2. Acceptation des Conditions</h2>
+        <p>
+          Pour créer un compte, l&apos;utilisateur doit accepter les présentes
+          conditions en cochant la case prévue à l&apos;inscription. Sans cette
+          acceptation, le compte n&apos;est pas créé.
+        </p>
+        <p>
+          Les artistes, producteurs et ayants droit qui confient une œuvre à
+          Djeli&apos;S acceptent également ces conditions, comme le précise la{" "}
+          <a href="#artistes">section 6</a>.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. Inscription et Sécurité du Compte</h2>
         <p>
           Pour accéder à l&apos;intégralité des contenus et fonctionnalités,
           l&apos;utilisateur doit créer un compte personnel avec une adresse e-mail
@@ -51,7 +65,7 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>3. Tarifs, Abonnements et Locations (VOD)</h2>
+        <h2>4. Tarifs, Abonnements et Locations (VOD)</h2>
         <p>
           Les abonnements et les locations sont désactivés pendant le lancement.
           Les formules payantes ci-dessous ne s&apos;appliquent que si elles sont
@@ -76,7 +90,7 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>4. Propriété Intellectuelle et Droits d&apos;Auteur</h2>
+        <h2>5. Propriété Intellectuelle et Droits d&apos;Auteur</h2>
         <p>
           L&apos;ensemble des œuvres (films, musiques, scénarios, illustrations, marques
           et logos) présents sur Djeli&apos;S sont protégés par le droit d&apos;auteur
@@ -96,8 +110,45 @@ export default function TermsPage() {
         </p>
       </section>
 
+      <section id="artistes">
+        <h2>6. Artistes et Œuvres Diffusées</h2>
+        <p>
+          En envoyant une œuvre à Djeli&apos;S pour qu&apos;elle y soit diffusée,
+          l&apos;artiste, le producteur ou l&apos;ayant droit{" "}
+          <strong>accepte les présentes conditions d&apos;utilisation</strong>. Elles
+          s&apos;appliquent pendant toute la durée de diffusion de l&apos;œuvre sur
+          Djeli&apos;S.
+        </p>
+        <p>La personne qui envoie l&apos;œuvre :</p>
+        <ul>
+          <li>
+            garantit qu&apos;elle détient les droits nécessaires, ou l&apos;accord de tous
+            les ayants droit (auteurs, compositeurs, interprètes et producteurs) ;
+          </li>
+          <li>
+            autorise Djeli&apos;S, sans exclusivité, à héberger l&apos;œuvre, à
+            l&apos;adapter techniquement et à la diffuser sur son site et ses
+            applications ;
+          </li>
+          <li>
+            autorise l&apos;affichage du titre, du nom de l&apos;artiste et des visuels
+            fournis pour présenter l&apos;œuvre.
+          </li>
+        </ul>
+        <p>
+          L&apos;artiste conserve ses droits sur son œuvre et reste libre de la diffuser
+          ailleurs. Toute rémunération ou exclusivité fait l&apos;objet d&apos;un accord
+          écrit séparé.
+        </p>
+        <p>
+          Pour demander le retrait d&apos;une œuvre ou signaler une diffusion sans
+          autorisation, l&apos;ayant droit peut écrire à{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        </p>
+      </section>
+
       <section>
-        <h2>5. Disponibilité et Territoires de Diffusion</h2>
+        <h2>7. Disponibilité et Territoires de Diffusion</h2>
         <p>
           Certains contenus peuvent faire l&apos;objet de restrictions géographiques
           (géo-blocage légal) conformément aux accords conclus avec les créateurs,
@@ -108,7 +159,7 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>6. Résiliation et Clôture de Compte</h2>
+        <h2>8. Résiliation et Clôture de Compte</h2>
         <p>
           L&apos;utilisateur peut à tout moment résilier son abonnement ou demander la
           suppression définitive de son compte sur la{" "}
@@ -119,7 +170,7 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>7. Loi Applicable et Juridiction</h2>
+        <h2>9. Loi Applicable et Juridiction</h2>
         <p>
           Les présentes conditions sont régies et interprétées conformément au droit
           applicable. En cas de litige, les parties s&apos;efforceront de trouver une
@@ -128,7 +179,7 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>8. Contact</h2>
+        <h2>10. Contact</h2>
         <p>
           Notre équipe répond aux questions et aux réclamations sur le service.
         </p>

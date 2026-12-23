@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/shared/session/SessionContext";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
+import TermsConsent from "@/modules/account/components/TermsConsent";
 import "@/modules/account/login.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
@@ -16,6 +17,7 @@ export default function RegisterPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -29,6 +31,11 @@ export default function RegisterPage() {
 
     if (password.length < 8) {
       setErrorMsg("Le mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+
+    if (!termsAccepted) {
+      setErrorMsg("Acceptez les conditions d’utilisation pour créer votre compte.");
       return;
     }
 
@@ -134,6 +141,13 @@ export default function RegisterPage() {
               </button>
             </div>
           </div>
+
+          <TermsConsent
+            id="reg-terms"
+            checked={termsAccepted}
+            onChange={(e) => setTermsAccepted(e.target.checked)}
+            disabled={loading}
+          />
 
           <button
             type="submit"

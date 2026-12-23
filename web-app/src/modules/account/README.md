@@ -8,7 +8,7 @@ Les écrans publics de connexion et de récupération partagent la feuille de st
 
 Les deux interfaces de connexion par e-mail ouvrent `/forgot-password`. La réponse reste neutre pour les demandes acceptées. Le lien reçu ouvre `/reset-password` et un lien incomplet ou expiré permet de renouveler la demande. Ces pages sont exclues de l’indexation.
 
-L’inscription demande une adresse e-mail. La connexion par téléphone reste ouverte aux comptes existants. `/forgot-password` affiche aussi l’adresse de contact, pour les comptes sans e-mail et pendant une panne d’envoi.
+L’inscription demande une adresse e-mail et l’acceptation des conditions d’utilisation (`TermsConsent`, page et modale). La case est décochée par défaut et l’acceptation est contrôlée dans le navigateur ; l’API ne l’enregistre pas. La connexion par téléphone reste ouverte aux comptes existants. `/forgot-password` affiche aussi l’adresse de contact, pour les comptes sans e-mail et pendant une panne d’envoi.
 
 Entrée UI : index.js. Entrée données : data.js (deleteMyAccount). Les routes Next composent les pages.
 

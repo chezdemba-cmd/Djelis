@@ -1,0 +1,34 @@
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 4px 0 20px;
+  text-align: left;
+}
+
+.consent input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: #ffb300;
+  cursor: pointer;
+}
+
+.consent label {
+  color: #d1d1db;
+  font-size: 14px;
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.consent a {
+  color: #ffb300;
+  text-decoration: underline;
+}
+
+.consent input:focus-visible,
+.consent a:focus-visible {
+  outline: 2px solid #ffb300;
+  outline-offset: 3px;
+}
