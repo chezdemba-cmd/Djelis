@@ -2,7 +2,7 @@
 
 Périmètre : sélection audio/vidéo, catalogue, recherche, favoris, détails, audio/vidéo, historique et initiation de location.
 
-Sur `/djelison`, `getDjelisonLibrary` fournit les rubriques et les titres à l’écran. Sons, Clips, Récits, Podcasts et Live ont chacun leurs filtres. Changer de rubrique revient à « Tout ». Le carrousel, la grille et la reprise de lecture respectent le même filtre. Une catégorie vide permet de revenir à l’ensemble de la rubrique. Les titres YouTube utilisent le lecteur intégré, y compris les directs.
+Sur `/djelison`, `getDjelisonLibrary` fournit les rubriques et les titres à l’écran. Sons, Clips, Récits, Podcasts et Live ont chacun leurs filtres. Changer de rubrique revient à « Tout ». `CatalogMenu` affiche ces choix, ainsi que les catalogues DjaaSoo, en menus déroulants jusqu’à 790 px de large et en boutons au-delà. Le carrousel, la grille et la reprise de lecture respectent le même filtre. Une catégorie vide permet de revenir à l’ensemble de la rubrique. Les titres YouTube utilisent le lecteur intégré, y compris les directs.
 
 Sans session, `DjelisonPage` affiche la présentation publique reçue de `app/djelison`. `TrackListening` propose de créer un compte aux visiteurs et ouvre `LibraryPage` pour un profil connecté. `getPublicTracks` et `getPublicTrack` s’exécutent sur le serveur Next et écartent les titres interdits au profil Jeunesse.
 

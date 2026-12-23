@@ -192,38 +192,56 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await button("Principal").click();
   await nav("djelison");
   await button("Lire Test Audio").waitFor();
+  // Menus déroulants jusqu'à 790 px, boutons au-delà.
   const tabs = page.getByRole("group", { name: "Rubriques DjeliSon" });
-  assert.equal(await tabs.getByRole("button").count(), 5);
-  for (const width of [320, 390, 768, 1024, 1280]) {
+  const section = page.getByRole("combobox", { name: "Rubrique", exact: true });
+  const category = page.getByRole("combobox", { name: "Catégorie", exact: true });
+  for (const width of [320, 390, 768, 790]) {
     await page.setViewportSize({ width, height: 800 });
+    assert.equal(await tabs.count(), 0);
+    assert.equal(await section.locator("option").count(), 5);
+    for (const menu of [section, category]) {
+      const box = await menu.boundingBox();
+      assert.ok(box.x >= 0 && box.x + box.width <= width && box.height >= 44);
+    }
+  }
+  for (const width of [791, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await section.count(), 0);
+    assert.equal(await tabs.getByRole("button").count(), 5);
     assert.ok(await tabs.evaluate(el => el.scrollWidth <= el.clientWidth + 1 &&
       [...el.querySelectorAll("button")].every(b => b.scrollWidth <= b.clientWidth + 1)));
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal(await button("Lire Test Musique").count(), 0);
-  await button("Rap").click();
-  await button("Tout afficher").click();
-  await button("Tradi").click();
-  await button("Lire Test Audio").waitFor();
+  // Le choix fait avec les boutons reste sélectionné dans les menus.
   await button("Récits").click();
   await button("Contes").click();
   await button("Lire Test Conte").waitFor();
-  await button("Podcasts").click();
-  await button("Culture").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await section.inputValue(), "recits");
+  assert.equal(await category.inputValue(), "Contes");
+  await section.selectOption("Sons");
+  assert.equal(await category.inputValue(), "");
+  assert.equal(await button("Lire Test Musique").count(), 0);
+  await category.selectOption("Rap");
+  await button("Tout afficher").click();
+  await category.selectOption("Tradi");
+  await button("Lire Test Audio").waitFor();
+  await section.selectOption("Podcasts");
+  await category.selectOption("Culture");
   await button("Lire Test Culture").waitFor();
-  await button("Live").click();
-  assert.equal(await button("Tout").getAttribute("aria-pressed"), "true");
-  await button("Concerts").click();
+  await section.selectOption("Live");
+  assert.equal(await category.inputValue(), "");
+  await category.selectOption("Concerts");
   await button("Lire Test Concert").waitFor();
   assert.equal(await button("Lire Test Radio").count(), 0);
-  await button("Émissions").click();
+  await category.selectOption("Émissions");
   await button("Lire Test Radio").click();
   assert.match(await page.locator("iframe").getAttribute("src"), /embed\/testVideo03\?/);
   await button("Fermer le lecteur").click();
-  await button("Clips").click();
-  await button("Rap").click();
+  await section.selectOption("Clips");
+  await category.selectOption("Rap");
   await button("Lire Test Musique").waitFor();
-  await button("Tout").click();
+  await category.selectOption("Tout");
   await page.setViewportSize({ width: 1280, height: 800 });
   const prev = await page.locator(".carousel-nav-btn.prev").boundingBox();
   const title = await page.locator(".hero-carousel-title").boundingBox();
@@ -288,7 +306,7 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   await page.getByText("Changer de profil", { exact: false }).click();
   await button("Junior Jeunesse").or(button("Jeunesse Junior")).first().click();
   await nav("djelison");
-  await button("Clips").click();
+  await section.selectOption("Clips");
   await button("Lire Test Musique").waitFor();
   assert.equal(await button("Lire Test Adulte").count(), 0);
   await nav("search");

@@ -4,6 +4,7 @@ import { useCatalog, CatalogNotice } from "./useCatalog";
 import { TrackGrid } from "./MediaLibrary";
 import ContinueWatching from "./ContinueWatching";
 import HeroCarousel from "./HeroCarousel";
+import CatalogMenu from "./CatalogMenu";
 import styles from "./library.module.css";
 import filters from "./DjelisonScreen.module.css";
 
@@ -29,29 +30,45 @@ export default function DjelisonScreen({ currentProfile, library }) {
   const collection = items.tracks.filter(item =>
     item.section === section.id && visibleToProfile(item, currentProfile));
   const tracks = category ? collection.filter(item => item.subcategory === category) : collection;
+  const selectSection = value => select({ section: value, category: "" });
   const selectCategory = value => select({ section: section.id, category: value });
+
+  const menus = [{
+    label: "Rubrique",
+    value: section.id,
+    options: items.sections.map(({ id, label }) => ({ value: id, label })),
+    onChange: selectSection,
+  }];
+  if (section.categories.length) menus.push({
+    label: "Catégorie",
+    value: category,
+    options: ["", ...section.categories].map(value => ({ value, label: value || "Tout" })),
+    onChange: selectCategory,
+  });
 
   return (
     <section className="screen-tab active" aria-label="DjeliSon">
       <div className={filters.controls}>
-        <div className={filters.sections} role="group" aria-label="Rubriques DjeliSon">
-          {items.sections.map(tab => (
-            <button type="button" className="tv-focusable" key={tab.id}
-              aria-pressed={section.id === tab.id}
-              onClick={() => select({ section: tab.id, category: "" })}>
-              <span aria-hidden="true" className="material-icons-round">{icons[tab.id]}</span>
-              {tab.label}
-            </button>
-          ))}
-        </div>
-        <div className={filters.categories} role="group" aria-label={`Catégories · ${section.label}`}>
-          {["", ...section.categories].map(value => (
-            <button type="button" className="tv-focusable" key={value}
-              aria-pressed={category === value} onClick={() => selectCategory(value)}>
-              {value || "Tout"}
-            </button>
-          ))}
-        </div>
+        <CatalogMenu menus={menus}>
+          <div className={filters.sections} role="group" aria-label="Rubriques DjeliSon">
+            {items.sections.map(tab => (
+              <button type="button" className="tv-focusable" key={tab.id}
+                aria-pressed={section.id === tab.id}
+                onClick={() => selectSection(tab.id)}>
+                <span aria-hidden="true" className="material-icons-round">{icons[tab.id]}</span>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+          <div className={filters.categories} role="group" aria-label={`Catégories · ${section.label}`}>
+            {["", ...section.categories].map(value => (
+              <button type="button" className="tv-focusable" key={value}
+                aria-pressed={category === value} onClick={() => selectCategory(value)}>
+                {value || "Tout"}
+              </button>
+            ))}
+          </div>
+        </CatalogMenu>
       </div>
       <ContinueWatching currentProfile={currentProfile} type="AUDIO" onResume={library.play}
         visibleIds={new Set(tracks.map(track => track.id))} />

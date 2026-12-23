@@ -56,13 +56,5 @@
 .empty { padding: clamp(28px, 4vw, 60px) 12px; text-align: center; border-radius: 18px; background: #171719; }
 .empty > span { color: #ffbf30; font-size: 42px; }
 @media (max-width: 790px) {
-  .controls { margin: 10px 0 18px; gap: 14px; }
-  .sections { width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 4px; border-radius: 20px; }
-  .sections button { flex-direction: column; border-radius: 16px; padding: 9px 0; gap: 4px; font-size: clamp(11px, 3.25vw, 14px); }
-  .categories { gap: 6px; }
-  .categories button { min-height: 36px; font-size: 13px; padding: 6px 12px; }
-}
-@media (max-width: 360px) {
-  .sections { grid-template-columns: 1fr 1fr 1fr 1.3fr .9fr; }
-  .categories button { padding: 6px 10px; }
+  .controls { margin: 10px 0 18px; }
 }

@@ -5,6 +5,13 @@ import DetailsModal from "@/modules/catalog/components/DetailsModal";
 import VideoPlayerScreen from "@/modules/catalog/components/VideoPlayerScreen";
 import ContinueWatching from "@/modules/catalog/components/ContinueWatching";
 import HeroCarousel from "@/modules/catalog/components/HeroCarousel";
+import CatalogMenu from "@/modules/catalog/components/CatalogMenu";
+
+const tabs = [
+  { value: "cinema", label: "Cinéma & Séries", icon: "movie" },
+  { value: "theatre", label: "Théâtre & Humour", icon: "theater_comedy" },
+  { value: "docs", label: "Documentaires", icon: "explore" },
+];
 
 export default function DjaasooScreen({ currentProfile }) {
   const [activeTab, setActiveTab] = useState("cinema");
@@ -109,29 +116,22 @@ export default function DjaasooScreen({ currentProfile }) {
       <ContinueWatching currentProfile={currentProfile} type="VIDEO" onResume={playVideo} />
 
       <div className="djaasoo-tabs-container">
-        <div className="djaasoo-tabs">
-          <button 
-            className={`djaasoo-tab-btn tv-focusable ${activeTab === "cinema" ? "active" : ""}`}
-            onClick={() => setActiveTab("cinema")}
-          >
-            <span className="material-icons-round">movie</span>
-            <span>Cinéma & Séries</span>
-          </button>
-          <button 
-            className={`djaasoo-tab-btn tv-focusable ${activeTab === "theatre" ? "active" : ""}`}
-            onClick={() => setActiveTab("theatre")}
-          >
-            <span className="material-icons-round">theater_comedy</span>
-            <span>Théâtre & Humour</span>
-          </button>
-          <button 
-            className={`djaasoo-tab-btn tv-focusable ${activeTab === "docs" ? "active" : ""}`}
-            onClick={() => setActiveTab("docs")}
-          >
-            <span className="material-icons-round">explore</span>
-            <span>Documentaires</span>
-          </button>
-        </div>
+        <CatalogMenu menus={[{ label: "Catalogue", value: activeTab, options: tabs, onChange: setActiveTab }]}>
+          <div className="djaasoo-tabs">
+            {tabs.map(tab => (
+              <button
+                type="button"
+                key={tab.value}
+                className={`djaasoo-tab-btn tv-focusable ${activeTab === tab.value ? "active" : ""}`}
+                aria-pressed={activeTab === tab.value}
+                onClick={() => setActiveTab(tab.value)}
+              >
+                <span aria-hidden="true" className="material-icons-round">{tab.icon}</span>
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        </CatalogMenu>
       </div>
 
       {activeTab === "cinema" && (
