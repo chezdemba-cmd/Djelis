@@ -194,6 +194,7 @@ model Content {
   watchHistory     WatchHistory[]
   favorites        Favorite[]
   rentals          Rental[]
+  socialPosts      SocialPost[]
 
   rentalPriceFcfa  Int?
   rentalPriceEuro  Decimal?          @db.Decimal(5, 2)
@@ -361,4 +362,33 @@ model Rental {
   @@index([userId])
   @@index([contentId])
   @@map("rentals")
+}
+
+enum SocialNetwork {
+  FACEBOOK
+  TIKTOK
+}
+
+enum SocialPostStatus {
+  PENDING // envoi commencé, jamais repris pour éviter un doublon
+  SENT
+  RETRY // rien n'a été publié, nouvel essai possible
+  FAILED
+  SKIPPED // titre antérieur à la publication automatique
+}
+
+model SocialPost {
+  id         String           @id @default(uuid()) @db.Uuid
+  contentId  String           @db.Uuid
+  content    Content          @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  network    SocialNetwork
+  status     SocialPostStatus @default(PENDING)
+  attempts   Int              @default(1)
+  externalId String?
+  error      String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @default(now()) @updatedAt
+
+  @@unique([contentId, network])
+  @@map("social_posts")
 }

@@ -27,6 +27,7 @@ import { AdminModule } from "./admin/admin.module";
 import { FavoritesModule } from "./favorites/favorites.module";
 import { HealthModule } from "./health/health.module";
 import { UsersModule } from "./users/users.module";
+import { SocialModule } from "./social/social.module";
 import { PrismaModule } from "./prisma.module";
 
 @Module({
@@ -51,6 +52,7 @@ import { PrismaModule } from "./prisma.module";
     FavoritesModule,
     HealthModule,
     UsersModule,
+    SocialModule,
   ],
   controllers: [],
   providers: [

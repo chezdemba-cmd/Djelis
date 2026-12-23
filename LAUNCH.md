@@ -15,6 +15,7 @@ Le site et l'API sont hébergés sur Hostinger avec Coolify. Voir le
 | `LAUNCH_MODE` | `true`, à retirer à l'ouverture de DjaaSoo |
 | `NODE_ENV` | `production` |
 | `SMTP_USER` / `SMTP_PASSWORD` | envoi automatique des e-mails, voir ci-dessous |
+| `BUFFER_API_KEY` | publication automatique sur Facebook et TikTok, voir [le module](backend/src/social/README.md) |
 | `TWILIO_*`, `WAVE_*`, `CINETPAY_*`, `REDIS_URL` | vides au début |
 
 Ne **pas** définir en production : `ENABLE_PAYMENT_SIMULATION`, `AUTH_DEBUG_CODES`.

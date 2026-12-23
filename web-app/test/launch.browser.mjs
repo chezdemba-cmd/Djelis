@@ -171,6 +171,11 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   assert.equal(data["@graph"][0].byArtist.name, "Artiste </script>");
   assert.equal((await read("/djelison/inconnu")).status, 404);
   assert.equal((await read("/djelison/adult-titre")).status, 404);
+  // Affiche des réseaux sociaux, demandée par l'API au format WebP.
+  assert.equal((await read("/djelison/adult-titre/affiche")).status, 404);
+  const poster = await fetch(origin + "/_next/image?w=1080&q=75&url=" + encodeURIComponent("/djelison/audio-titre/affiche"), { headers: { Accept: "image/webp" } });
+  assert.equal(poster.status, 200);
+  assert.equal(poster.headers.get("content-type"), "image/webp");
   const plan = await read("/sitemap.xml");
   assert.match(plan.html, /https:\/\/djelis\.com\/djelison\/clip-titre</);
   assert.doesNotMatch(plan.html, /adult/);

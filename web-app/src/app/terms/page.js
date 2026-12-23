@@ -132,7 +132,8 @@ export default function TermsPage() {
           </li>
           <li>
             autorise l&apos;affichage du titre, du nom de l&apos;artiste et des visuels
-            fournis pour présenter l&apos;œuvre.
+            fournis pour présenter l&apos;œuvre, y compris sur les réseaux sociaux de
+            Djeli&apos;S.
           </li>
         </ul>
         <p>
