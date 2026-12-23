@@ -23,7 +23,7 @@ const nextConfig = {
       {
         source: '/(.*)',
         headers: [
-          { key: 'X-Djelis-Release', value: '2026-12-23.3' },
+          { key: 'X-Djelis-Release', value: '2026-12-23.4' },
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on'

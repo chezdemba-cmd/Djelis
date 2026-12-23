@@ -209,6 +209,7 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   assert.equal(await page.locator('article section a[href="/profile"]').count(), 1);
   await page.goto(origin);
   assert.equal(await page.locator('footer a[href^="https://www.facebook.com/"]').count(), 1);
+  assert.equal(await page.locator('footer a[href="https://www.tiktok.com/@djelisprod"]').count(), 1);
   await page.getByRole("link", { name: "Créer un compte gratuit" }).click();
   await page.locator("input[type=password]").waitFor();
   assert.equal(await button("Téléphone").count(), 0);
