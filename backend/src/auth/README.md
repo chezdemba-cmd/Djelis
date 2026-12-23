@@ -10,6 +10,10 @@ Les demandes de récupération passent par `POST /api/v1/auth/forgot-password` a
 
 Configurer `RESEND_API_KEY`, `EMAIL_FROM` avec un expéditeur vérifié et `APP_URL=https://djelis.com` dans le service API. Le lien expire après une heure. `POST /api/v1/auth/reset-password` reçoit `token` et `new_password` (8 à 128 caractères). La transaction consomme le lien une seule fois et supprime les sessions en base.
 
+En production, une inscription par téléphone seul répond 503 tant que Twilio n’est pas configuré : ce compte ne pourrait être ni vérifié ni récupéré.
+
+Sans envoi d’e-mails, le propriétaire peut créer un lien valable une heure depuis le terminal du service API : `node dist/scripts/recovery-link.js adresse@exemple.org`. Transmettre le lien uniquement à l’adresse ou au numéro enregistré sur le compte, jamais à une autre adresse. `node dist/scripts/set-superadmin.js adresse@exemple.org` promeut un compte existant et ne crée aucun mot de passe.
+
 RegisterDto et LoginDto sont des classes concrètes héritant de DeviceDto. Ne pas les remplacer par des types intersections dans les paramètres décorés : la métadonnée doit rester la classe afin que ValidationPipe applique les décorateurs. Les noms JSON existants deviceUuid/deviceName/os et les en-têtes x-device-* sont conservés.
 
 La configuration commune configure() de bootstrap.ts installe le même ValidationPipe dans le runtime standard/serverless et les tests HTTP. auth-validation.spec.ts teste sans base les refus avant appel du service. Le test e2e avec base réutilise cette configuration mais n'est pas exécuté lors des tests unitaires.

@@ -41,7 +41,7 @@ export default function TermsPage() {
         <p>
           Pour accéder à l&apos;intégralité des contenus et fonctionnalités,
           l&apos;utilisateur doit créer un compte personnel avec une adresse e-mail
-          ou un numéro de téléphone et un mot de passe.
+          et un mot de passe.
         </p>
         <p>
           L&apos;utilisateur est seul responsable de la confidentialité de ses identifiants.

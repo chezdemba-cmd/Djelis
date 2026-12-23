@@ -34,6 +34,26 @@ describe("Password recovery", () => {
     user.findMany.mockResolvedValue([account]);
   });
 
+  it("refuses phone-only accounts in production while SMS is unavailable", async () => {
+    const previous = process.env.NODE_ENV;
+    const findUnique = jest.fn();
+    const withoutSms = new AuthService(
+      { user: { findUnique } } as never,
+      {} as never,
+      email as never,
+      { isConfigured: () => false } as never
+    );
+    process.env.NODE_ENV = "production";
+    try {
+      await expect(
+        withoutSms.register({ phone: "+22370000000", password: "password123" })
+      ).rejects.toThrow(ServiceUnavailableException);
+      expect(findUnique).not.toHaveBeenCalled();
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
+
   it("reports missing mail configuration before looking up an account", async () => {
     email.isConfigured.mockReturnValue(false);
     await expect(service.forgotPassword(account.email)).rejects.toThrow(

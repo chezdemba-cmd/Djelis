@@ -179,6 +179,16 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   }
   await page.setViewportSize({ width: 390, height: 844 });
 
+  // Politique de sécurité livrée et récupération sans envoi d'e-mail.
+  const headers = (await fetch(origin + "/login")).headers;
+  assert.doesNotMatch(headers.get("content-security-policy"), /unsafe-eval|ws:/);
+  assert.equal(headers.get("x-powered-by"), null);
+  await page.goto(origin + "/forgot-password");
+  await page.locator("input[type=email]").fill("test@example.org");
+  await button("Recevoir le lien").click();
+  await page.getByText("Service indisponible", { exact: false }).waitFor();
+  assert.equal(await page.locator('.login-card a[href^="mailto:"]').count(), 1);
+
   await page.goto(origin + "/privacy");
   assert.doesNotMatch(await page.getByRole("article").innerText(), /À DÉFINIR/);
   await page.locator('article section a[href="/delete-account"]').click();
@@ -186,6 +196,8 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   assert.equal(await page.locator('article section a[href="/profile"]').count(), 1);
   await page.goto(origin);
   await page.getByRole("link", { name: "Créer un compte gratuit" }).click();
+  await page.locator("input[type=password]").waitFor();
+  assert.equal(await button("Téléphone").count(), 0);
   await page.locator("input[type=email]").fill("test@example.org");
   await page.locator("input[type=password]").fill("ExamplePassword123");
   await page.locator("button[type=submit]").click();

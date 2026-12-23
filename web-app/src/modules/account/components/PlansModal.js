@@ -20,6 +20,7 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
       // Reset transient form state each time the dialog is opened.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsLogin(initialMode === "login");
+      setAuthMethod("email");
       setStep(1);
       setErrorMsg("");
     }
@@ -120,10 +121,10 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
                 </div>
               )}
 
-              <div className="auth-method-toggle" style={{ marginTop: "14px" }}>
-                <button type="button" className={`method-btn tv-focusable ${authMethod === 'email' ? 'active' : ''}`} onClick={() => setAuthMethod("email")}>{isLogin ? "Se connecter par Email" : "S'inscrire par Email"}</button>
-                <button type="button" className={`method-btn tv-focusable ${authMethod === 'phone' ? 'active' : ''}`} onClick={() => setAuthMethod("phone")}>{isLogin ? "Se connecter par Téléphone" : "S'inscrire par Téléphone"}</button>
-              </div>
+              {isLogin && <div className="auth-method-toggle" style={{ marginTop: "14px" }}>
+                <button type="button" className={`method-btn tv-focusable ${authMethod === 'email' ? 'active' : ''}`} onClick={() => setAuthMethod("email")}>Se connecter par Email</button>
+                <button type="button" className={`method-btn tv-focusable ${authMethod === 'phone' ? 'active' : ''}`} onClick={() => setAuthMethod("phone")}>Se connecter par Téléphone</button>
+              </div>}
 
               {authMethod === "email" ? (
                 <div className="form-group">
@@ -140,7 +141,7 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
               <div className="form-group">
                 <label>Mot de passe</label>
                 <input type="password" placeholder="Min. 8 caractères" required className="form-input" />
-                {isLogin && authMethod === "email" && (
+                {isLogin && (
                   <Link href="/forgot-password" onClick={onClose} className="tv-focusable" style={{ color: "#ffb300" }}>
                     Mot de passe oublié ?
                   </Link>
@@ -152,7 +153,7 @@ export default function PlansModal({ isOpen, onClose, onComplete, initialMode = 
               </button>
               
               <div style={{ marginTop: "15px", textAlign: "center" }}>
-                <button type="button" onClick={() => { setIsLogin(!isLogin); setErrorMsg(""); }} style={{ background: 'none', border: 'none', color: '#ffb300', cursor: 'pointer', textDecoration: 'underline' }}>
+                <button type="button" onClick={() => { setIsLogin(!isLogin); setAuthMethod("email"); setErrorMsg(""); }} style={{ background: 'none', border: 'none', color: '#ffb300', cursor: 'pointer', textDecoration: 'underline' }}>
                   {isLogin ? "Pas encore de compte ? S'inscrire" : "Déjà un compte ? Se connecter"}
                 </button>
               </div>

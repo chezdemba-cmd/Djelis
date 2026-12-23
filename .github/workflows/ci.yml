@@ -33,12 +33,14 @@ jobs:
         with:
           node-version: 24.x
 
-      # Rapport de vulnérabilités des dépendances (lockfile unique à la racine).
-      # Non bloquant pour l'instant (baseline à trier) — retirer
-      # `continue-on-error` une fois le backlog HIGH/CRITICAL résorbé.
+      # Dépendances livrées : site (lockfile racine) et image de l'API
+      # (lockfile de backend). Non bloquant : une alerte publiée sur un paquet
+      # ne doit pas empêcher de livrer un correctif urgent.
       - name: npm audit
         continue-on-error: true
-        run: npm audit --audit-level=high
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit --omit=dev --audit-level=high --prefix backend --workspaces=false
 
   mobile:
     runs-on: ubuntu-latest
@@ -111,7 +113,7 @@ jobs:
         cache: 'npm'
 
     - name: Install Monorepo Dependencies
-      run: npm install
+      run: npm ci
 
     - name: Check web, Nest and Flutter boundaries
       run: npm run check:boundaries

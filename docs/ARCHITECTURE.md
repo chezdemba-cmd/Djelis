@@ -28,7 +28,11 @@ Le dépôt possède un client web Next.js, une API NestJS et un client mobile Fl
 
 ## Publication pour Hostinger
 
-Sur un push vers `main` de `chezdemba-cmd/Djelis`, le job `hostinger-production` du workflow `.github/workflows/ci.yml` attend les contrôles de sécurité, du mobile, du web et de l’API. Il vérifie que le commit testé est encore en tête de `main`, puis avance la branche `hostinger-production` sans forcer. Seul ce job reçoit le droit d’écriture du contenu. L’image Docker de l’API est construite avec Node 24 avant la publication. L’audit npm reste informatif comme auparavant.
+Sur un push vers `main` de `chezdemba-cmd/Djelis`, le job `hostinger-production` du workflow `.github/workflows/ci.yml` attend les contrôles de sécurité, du mobile, du web et de l’API. Il vérifie que le commit testé est encore en tête de `main`, puis avance la branche `hostinger-production` sans forcer. Seul ce job reçoit le droit d’écriture du contenu. L’image Docker de l’API est construite avec Node 24 avant la publication. L’audit npm reste informatif et porte sur les dépendances livrées.
+
+L’image de l’API installe les versions de `backend/package-lock.json`. Après un changement de `backend/package.json`, le régénérer dans une copie isolée du dossier avec `npm install --package-lock-only --ignore-scripts`, sinon la construction échoue. L’image déclare un contrôle de santé sur `/api/v1/health/live`.
+
+Le workflow `surveillance.yml` contrôle environ toutes les 15 minutes le site, l’API, la base, la présence de titres et les certificats. Un échec déclenche l’e-mail GitHub du compte qui a modifié la planification en dernier, selon ses réglages de notification. GitHub suspend les planifications d’un dépôt public après 60 jours sans activité.
 
 Le contrôle des frontières est embarqué dans `web-app/scripts/check-boundaries.cjs`. Inclure les dépendances de développement pour compiler le web, notamment TypeScript. Le point d’entrée historique à la racine reste utilisable.
 

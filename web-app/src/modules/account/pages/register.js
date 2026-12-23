@@ -13,7 +13,6 @@ export default function RegisterPage() {
   const router = useRouter();
   const { isAuthenticated, login } = useSession();
 
-  const [method, setMethod] = useState("email"); // "email" | "phone"
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -35,10 +34,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const payload =
-        method === "email"
-          ? { email: identifier.trim().toLowerCase(), password }
-          : { phone: identifier.trim(), password };
+      const payload = { email: identifier.trim().toLowerCase(), password };
 
       const res = await fetch(`${API}/api/v1/auth/register`, {
         method: "POST",
@@ -81,25 +77,6 @@ export default function RegisterPage() {
           </p>
         </div>
 
-        <div className="login-method-toggle">
-          <button
-            type="button"
-            className={`login-method-btn ${method === "email" ? "active" : ""}`}
-            onClick={() => { if (method !== "email") setIdentifier(""); setMethod("email"); setErrorMsg(""); }}
-          >
-            <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 18 }}>email</span>
-            Email
-          </button>
-          <button
-            type="button"
-            className={`login-method-btn ${method === "phone" ? "active" : ""}`}
-            onClick={() => { if (method !== "phone") setIdentifier(""); setMethod("phone"); setErrorMsg(""); }}
-          >
-            <span aria-hidden="true" className="material-icons-round" style={{ fontSize: 18 }}>phone</span>
-            Téléphone
-          </button>
-        </div>
-
         {errorMsg && (
           <div className="login-error-banner" role="alert">
             <span aria-hidden="true" className="material-icons-round">error_outline</span>
@@ -110,20 +87,20 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} noValidate>
           <div className="login-form-group">
             <label className="login-label" htmlFor="reg-id">
-              {method === "email" ? "Adresse Email" : "Numéro de Téléphone"}
+              Adresse e-mail
             </label>
             <div className="login-input-wrapper">
               <span aria-hidden="true" className="material-icons-round login-input-icon">
-                {method === "email" ? "alternate_email" : "call"}
+                alternate_email
               </span>
               <input
                 id="reg-id"
-                type={method === "email" ? "email" : "tel"}
+                type="email"
                 className="login-input"
-                placeholder={method === "email" ? "exemple@djelis.com" : "+223 70 00 00 00"}
+                placeholder="exemple@djelis.com"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                autoComplete={method === "email" ? "email" : "tel"}
+                autoComplete="email"
                 required
                 disabled={loading}
               />

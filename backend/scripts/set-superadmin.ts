@@ -1,63 +1,28 @@
-import { PrismaClient, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
+import { PrismaClient, UserRole } from "@prisma/client";
 
+// Donne le rôle SUPERADMIN à un compte déjà créé sur le site.
+// Aucun compte ni mot de passe n’est créé ici.
+// Sur le serveur : node dist/scripts/set-superadmin.js adresse@exemple.org
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = 'chezdemba@gmail.com';
-  console.log(`Setting up superadmin for: ${email}`);
-
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-    include: { profiles: true },
-  });
-
-  if (existingUser) {
-    console.log(`User ${email} exists (ID: ${existingUser.id}, current role: ${existingUser.role}). Updating to SUPERADMIN...`);
-    const updated = await prisma.user.update({
-      where: { email },
-      data: {
-        role: UserRole.SUPERADMIN,
-        isActive: true,
-      },
-    });
-
-    if (existingUser.profiles.length === 0) {
-      await prisma.profile.create({
-        data: {
-          userId: updated.id,
-          name: 'Demba (Super Admin)',
-        },
-      });
-      console.log('Created default profile for Demba.');
-    }
-
-    console.log(`User ${email} is now SUPERADMIN!`);
-  } else {
-    console.log(`User ${email} does not exist. Creating new SUPERADMIN user...`);
-    const passwordHash = await bcrypt.hash('password123', 10);
-    const newUser = await prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        role: UserRole.SUPERADMIN,
-        isActive: true,
-        profiles: {
-          create: {
-            name: 'Demba (Super Admin)',
-          },
-        },
-      },
-    });
-    console.log(`Created user ${email} with ID: ${newUser.id} as SUPERADMIN (default password: password123).`);
+  const email = process.argv[2]?.trim().toLowerCase();
+  if (!email?.includes("@")) {
+    throw new Error("Indiquez l’adresse e-mail du compte à promouvoir.");
   }
+  const { count } = await prisma.user.updateMany({
+    where: { email, isActive: true },
+    data: { role: UserRole.SUPERADMIN },
+  });
+  if (count !== 1) {
+    throw new Error("Aucun compte actif. Créez d’abord le compte sur le site.");
+  }
+  console.log("Le compte est maintenant SUPERADMIN.");
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
+  .catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
   })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  .finally(() => prisma.$disconnect());

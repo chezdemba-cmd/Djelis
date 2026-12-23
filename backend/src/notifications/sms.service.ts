@@ -21,9 +21,7 @@ export class SmsService {
 
   async send(to: string, body: string): Promise<DeliveryResult> {
     if (!this.isConfigured()) {
-      this.logger.warn(
-        `SMS non envoyé (config Twilio absente). Destinataire=${to}`
-      );
+      this.logger.warn("SMS non envoyé (config Twilio absente).");
       return { delivered: false, fallback: true };
     }
 

@@ -34,6 +34,18 @@ export class AuthService {
       );
     }
 
+    // Sans SMS, un compte par téléphone seul ne pourrait être ni vérifié ni
+    // récupéré : ne pas en créer.
+    if (
+      !dto.email &&
+      process.env.NODE_ENV === "production" &&
+      !this.sms.isConfigured()
+    ) {
+      throw new ServiceUnavailableException(
+        "L'inscription par téléphone est indisponible. Utilisez votre adresse e-mail."
+      );
+    }
+
     // Check if user already exists
     if (dto.email) {
       const existingEmail = await this.prisma.user.findUnique({

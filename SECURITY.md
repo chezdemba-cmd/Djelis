@@ -4,9 +4,11 @@
 
 Des secrets **réels** ont été committés dans l'historique Git puis retirés :
 
-- commit `fd48aac` : ajout de `backend/.env.vercel.prod` contenant `JWT_SECRET`,
-  `JWT_REFRESH_SECRET`, `DATABASE_URL` (avec le mot de passe Postgres Supabase),
-  `DIRECT_URL`, ainsi que `.env.vercel` et `backend/.env.vercel`.
+- commit `fd48aac` : ajout de fichiers `.env.vercel*` et de scripts de test.
+  Contrôle du 23 décembre 2026 : dans ces fichiers `.env`, les secrets JWT et les
+  URL de base sont masqués par Vercel et les jetons OIDC ont expiré le 17 juillet.
+  Les scripts de test contiennent en revanche des mots de passe de l'ancienne
+  base Supabase. Le dépôt étant public, ne les réutiliser nulle part.
 - commit `2c6d0e3` : suppression de ces fichiers.
 - commit `bae6bc3` : suppression de credentials dans des scripts de test.
 
