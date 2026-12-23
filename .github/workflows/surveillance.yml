@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Contrôler le site, l'API, la base, le catalogue et les certificats
+      - name: Contrôler le site, l'API, la base, les e-mails, le catalogue et les certificats
         shell: bash
         run: |
           failed=0
@@ -30,8 +30,9 @@ jobs:
           for path in / /login /djelison; do
             get "https://djelis.com$path" > /dev/null || report "Site indisponible : $path"
           done
-          get https://api.djelis.com/api/v1/health | jq -e '.database == "up"' > /dev/null \
-            || report "API ou base de données indisponible"
+          health=$(get https://api.djelis.com/api/v1/health) || health='{}'
+          jq -e '.database == "up"' <<< "$health" > /dev/null || report "API ou base de données indisponible"
+          jq -e '.email != "down"' <<< "$health" > /dev/null || report "Envoi des e-mails refusé : vérifier SMTP_PASSWORD"
           get https://api.djelis.com/api/v1/catalog/home | jq -e '.djelison.contents | length > 0' > /dev/null \
             || report "Catalogue DjeliSon vide ou indisponible"
           for host in djelis.com api.djelis.com; do

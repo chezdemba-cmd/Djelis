@@ -84,6 +84,21 @@ describe("Password recovery", () => {
     expect(user.update).toHaveBeenCalledTimes(1);
   });
 
+  it("sends at most one link every two minutes per account", async () => {
+    const minutes = (n: number) => new Date(Date.now() + n * 60 * 1000);
+    user.findMany
+      .mockResolvedValueOnce([
+        { ...account, passwordResetExpiresAt: minutes(59) },
+      ])
+      .mockResolvedValueOnce([
+        { ...account, passwordResetExpiresAt: minutes(50) },
+      ]);
+    const quiet = await service.forgotPassword(account.email);
+    expect(email.sendPasswordReset).not.toHaveBeenCalled();
+    await expect(service.forgotPassword(account.email)).resolves.toEqual(quiet);
+    expect(email.sendPasswordReset).toHaveBeenCalledTimes(1);
+  });
+
   it("clears only the undelivered token", async () => {
     email.sendPasswordReset.mockResolvedValue({ delivered: false });
     await service.forgotPassword(account.email);

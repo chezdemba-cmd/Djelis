@@ -6,7 +6,8 @@ Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le
 
 | Constat | Correction |
 | --- | --- |
-| Récupération par e-mail indisponible en production (503) | Adresse de contact sur la page et lien créé par le propriétaire depuis le serveur. L’envoi automatique reste à configurer. |
+| Récupération par e-mail indisponible en production (503) | Envoi automatique par SMTP dès que `SMTP_USER` et `SMTP_PASSWORD` sont définis. État visible dans `/health` et surveillé. |
+| Traces de l’ancien hébergeur de base | Client, dépendance, variables et scripts retirés. Les médias viennent uniquement du volume. |
 | Comptes par téléphone impossibles à récupérer | Inscription par e-mail uniquement, refus côté serveur sans SMS |
 | Mot de passe par défaut dans les scripts d’administration | Retiré. Les données de démonstration sont limitées à une base locale. |
 | Cinq failles élevées dans les dépendances livrées | Aucune faille élevée ou critique. Il reste des alertes modérées. |
@@ -15,9 +16,9 @@ Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le
 | `unsafe-eval` autorisé sur le site | Limité au développement |
 | Rangée DjaaSoo superposée au bandeau sur mobile | Marge corrigée, vérifiée de 320 à 1280 px |
 
-Vérifications locales : 137 tests backend, 17 tests sur PostgreSQL 17, parcours Chromium, image Docker démarrée avec migrations, récupération complète d’un compte fictif et refus d’un lien déjà utilisé.
+Vérifications locales : 140 tests backend, 17 tests sur PostgreSQL 17, parcours Chromium, image Docker démarrée avec migrations, récupération complète d’un compte fictif par un e-mail reçu sur un serveur SMTP chiffré de test, et refus d’un lien déjà utilisé.
 
-Restent à la charge du propriétaire : prestataire d’e-mails, sauvegarde automatique hors du serveur, essai de retour arrière dans Coolify, appareils physiques, comptes marchands Wave et CinetPay, droits et liens des clips.
+Restent à la charge du propriétaire : mot de passe d’application Google dans Coolify, sauvegarde automatique hors du serveur, essai de retour arrière dans Coolify, appareils physiques, comptes marchands Wave et CinetPay, droits et liens des clips.
 
 ## Vérifications du 22 décembre 2026
 

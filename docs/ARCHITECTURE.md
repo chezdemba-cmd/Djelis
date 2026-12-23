@@ -62,7 +62,7 @@ Les pages DjeliSon, recherche et favoris partagent le lecteur et la gestion des 
 | account | Connexion, inscription, vérification, réinitialisation, sélection de profil, compte, modale d'offres | modules/account/index.js ; data.js pour la suppression du compte | shared |
 | catalog | Choix audio/vidéo, catalogue, recherche, favoris, détail, lecteurs, progression, initiation de location | modules/catalog/index.js ; data.js | account pour la sélection de profil ; shared |
 | admin | Administration des contenus et indicateurs | modules/admin/index.js | shared |
-| shared | Session commune, transport d'authentification, configuration de lancement et client Supabase | fichiers nommés par responsabilité | React/Next et bibliothèques techniques ; aucun module |
+| shared | Session commune, transport d'authentification et configuration de lancement | fichiers nommés par responsabilité | React/Next et bibliothèques techniques ; aucun module |
 
 Les `page.js` migrés ne font que réexporter l'entrée publique du domaine. Le découpage par route de Next est conservé ; aucun chargement différé supplémentaire n'est introduit. Le layout conserve son état « Chargement... » pendant l'initialisation de session. Les composants de navigation appartiennent à `app/components`. Les feuilles globales et leurs références restent en place fonctionnellement ; le CSS admin réside dans son module.
 

@@ -23,7 +23,7 @@ secrets, voir `SECURITY.md`.
   trompeuse) → gardé par rôle (`isAdmin`) partout (`ProfileScreen`,
   `MobileDrawer`, `Navbar`, `/admin`).
 - Statut de rotation des secrets historiquement compromis (`SECURITY.md`)
-  → **toujours non confirmé**, reste à faire côté Supabase/Vercel.
+  → **toujours non confirmé**, reste à faire chez l'ancien hébergeur.
 
 **P1 identifiés et corrigés le jour même** :
 - Bouton "Supprimer mon compte" (web) factice → appelle réellement
@@ -33,7 +33,7 @@ secrets, voir `SECURITY.md`.
   une [limitation locale par instance](backend/REDIS.md#limitation-des-requêtes).
 - `deployment_guide.md` décrivait un déploiement Render jamais utilisé en
   réalité (le backend tourne sur Vercel serverless) → doc corrigée.
-- RLS Supabase présentée comme "active" alors qu'elle est décorative (le
+- RLS présentée comme "active" alors qu'elle est décorative (le
   rôle `postgres` utilisé pour `DATABASE_URL` bypasse RLS par défaut,
   vérifié empiriquement) → doc corrigée, RLS reste décorative en l'état
   (décision d'architecture non tranchée : soit l'activer pour de vrai avec
@@ -63,7 +63,7 @@ Format : date · gravité · description · statut.
 `LAUNCH.md` documentait cette variable comme obligatoire côté web, mais
 elle n'existait tout simplement pas dans les Environment Variables du
 projet Vercel **web-app** (confirmé par capture d'écran du dashboard —
-seules `JWT_SECRET`, `NEXT_PUBLIC_SUPABASE_*` et `NEXT_PUBLIC_API_URL`
+seules `JWT_SECRET`, `NEXT_PUBLIC_API_URL`
 étaient présentes). Le backend, lui, appliquait bien son propre
 `LAUNCH_MODE` et filtrait tout contenu vidéo.
 
