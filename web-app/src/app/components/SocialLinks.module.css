@@ -1,0 +1,6 @@
+.navbar, .drawer { display: flex; align-items: center; gap: inherit; flex-shrink: 0; }
+.drawer { gap: 12px; padding: 16px 20px; }
+.navbar a, .drawer a { flex-shrink: 0; text-decoration: none; }
+.navbar svg, .drawer svg { width: 17px; height: 17px; }
+.navbar a:hover, .drawer a:hover { color: #ffc044; }
+@media (max-width: 389px) { .navbar { display: none; } }

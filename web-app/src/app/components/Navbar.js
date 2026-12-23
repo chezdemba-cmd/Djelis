@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/shared/session/SessionContext";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
+import SocialLinks from "./SocialLinks";
 
 export default function Navbar({ onOpenLogin, onOpenMobileMenu, isScrolled }) {
   const { isAuthenticated, currentProfile, isAdmin, logout, selectProfile } = useSession();
@@ -56,6 +57,7 @@ export default function Navbar({ onOpenLogin, onOpenMobileMenu, isScrolled }) {
       </div>
 
       <div className="navbar-right">
+        <SocialLinks placement="navbar" />
         {isAuthenticated && currentProfile !== null && (
           <>
             <Link href="/search" aria-label="Rechercher" className="icon-btn tv-focusable" style={{ textDecoration: 'none' }}>

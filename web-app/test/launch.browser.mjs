@@ -237,6 +237,20 @@ test("Lancement web, profils et contrôle de lecture", { timeout: 90000 }, async
   const tabs = page.getByRole("group", { name: "Rubriques DjeliSon" });
   const section = page.getByRole("combobox", { name: "Rubrique", exact: true });
   const category = page.getByRole("combobox", { name: "Catégorie", exact: true });
+  // Réseaux sociaux à côté de la recherche, sans chevaucher le logo ni les liens.
+  const social = page.locator('.navbar-right a[target="_blank"]');
+  for (const width of [320, 390, 480, 768, 769, 900, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await social.filter({ visible: true }).count(), width < 390 ? 0 : 2);
+    assert.ok(await page.locator(".netflix-navbar").evaluate(el => {
+      const box = q => el.querySelector(q).getBoundingClientRect();
+      const end = Math.max(...[...el.querySelectorAll(".djelis-brand, .navbar-links a")].map(a => a.getBoundingClientRect().right));
+      return end <= box(".navbar-right").left && box(".navbar-right").right <= el.clientWidth;
+    }), `Barre trop étroite à ${width} px`);
+    assert.ok(await page.locator(".app-content").evaluate(el =>
+      el.querySelector(".active section > div").getBoundingClientRect().top >=
+      document.querySelector(".netflix-navbar").getBoundingClientRect().bottom), `Contenu sous la barre à ${width} px`);
+  }
   for (const width of [320, 390, 768, 790]) {
     await page.setViewportSize({ width, height: 800 });
     assert.equal(await tabs.count(), 0);

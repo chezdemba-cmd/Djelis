@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/shared/session/SessionContext";
 import { LAUNCH_MODE } from "@/shared/config/launchMode";
+import SocialLinks from "./SocialLinks";
 
 export default function MobileDrawer({ isOpen, onClose, onOpenLogin }) {
   const { isAuthenticated, currentProfile, isAdmin, logout } = useSession();
@@ -62,6 +63,7 @@ export default function MobileDrawer({ isOpen, onClose, onOpenLogin }) {
             </button>
           )}
         </nav>
+        <SocialLinks placement="drawer" />
       </div>
     </div>
   );

@@ -3932,6 +3932,10 @@ body { padding: 0; min-height: 100dvh; }
   padding: 0 !important;
 }
 .app-container .app-content { overflow-x: hidden; }
+/* Tablettes : le contenu commence sous la barre fixe de 72 px. */
+@media (min-width: 769px) and (max-width: 991px) {
+  .app-container .app-content { padding-top: 88px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
