@@ -1,6 +1,6 @@
 -- ========================================================================================
--- SCRIPT DE MIGRATION SUPABASE RLS (ROW LEVEL SECURITY)
--- Exécutez ce script dans l'éditeur SQL de votre Dashboard Supabase pour sécuriser la base.
+-- POLITIQUES RLS (ROW LEVEL SECURITY)
+-- Sans effet tant que l'API se connecte avec le propriétaire des tables.
 -- ========================================================================================
 
 -- 1. ACTIVATION DU RLS SUR TOUTES LES TABLES

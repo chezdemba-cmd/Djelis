@@ -34,6 +34,26 @@ describe("Password recovery", () => {
     user.findMany.mockResolvedValue([account]);
   });
 
+  it("refuses phone-only accounts in production while SMS is unavailable", async () => {
+    const previous = process.env.NODE_ENV;
+    const findUnique = jest.fn();
+    const withoutSms = new AuthService(
+      { user: { findUnique } } as never,
+      {} as never,
+      email as never,
+      { isConfigured: () => false } as never
+    );
+    process.env.NODE_ENV = "production";
+    try {
+      await expect(
+        withoutSms.register({ phone: "+22370000000", password: "password123" })
+      ).rejects.toThrow(ServiceUnavailableException);
+      expect(findUnique).not.toHaveBeenCalled();
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
+
   it("reports missing mail configuration before looking up an account", async () => {
     email.isConfigured.mockReturnValue(false);
     await expect(service.forgotPassword(account.email)).rejects.toThrow(
@@ -62,6 +82,21 @@ describe("Password recovery", () => {
     );
     expect(email.sendPasswordReset).toHaveBeenCalledTimes(1);
     expect(user.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends at most one link every two minutes per account", async () => {
+    const minutes = (n: number) => new Date(Date.now() + n * 60 * 1000);
+    user.findMany
+      .mockResolvedValueOnce([
+        { ...account, passwordResetExpiresAt: minutes(59) },
+      ])
+      .mockResolvedValueOnce([
+        { ...account, passwordResetExpiresAt: minutes(50) },
+      ]);
+    const quiet = await service.forgotPassword(account.email);
+    expect(email.sendPasswordReset).not.toHaveBeenCalled();
+    await expect(service.forgotPassword(account.email)).resolves.toEqual(quiet);
+    expect(email.sendPasswordReset).toHaveBeenCalledTimes(1);
   });
 
   it("clears only the undelivered token", async () => {

@@ -1,5 +1,69 @@
+import { createTransport } from "nodemailer";
 import { EmailService } from "./email.service";
 import { SmsService } from "./sms.service";
+
+jest.mock("nodemailer", () => ({ createTransport: jest.fn() }));
+
+describe("EmailService par SMTP", () => {
+  const previous = process.env;
+  const smtp = { sendMail: jest.fn(), verify: jest.fn() };
+  const message = { to: "u@example.org", subject: "s", html: "<p/>" };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    (createTransport as jest.Mock).mockReturnValue(smtp);
+    process.env = {
+      ...previous,
+      SMTP_USER: "contact@example.org",
+      SMTP_PASSWORD: "abcd efgh ijkl mnop",
+    };
+    for (const key of ["SMTP_HOST", "SMTP_PORT", "EMAIL_FROM"])
+      delete process.env[key];
+  });
+  afterAll(() => {
+    process.env = previous;
+  });
+
+  it("envoie par Gmail, chiffré, depuis l'adresse du compte", async () => {
+    smtp.sendMail.mockResolvedValue({});
+    const service = new EmailService();
+    expect(service.isConfigured()).toBe(true);
+    await expect(service.send(message)).resolves.toEqual({ delivered: true });
+    expect(createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        requireTLS: true,
+        auth: { user: "contact@example.org", pass: "abcdefghijklmnop" },
+      })
+    );
+    expect(smtp.sendMail.mock.calls[0][0]).toMatchObject({
+      from: { name: "Djeli'S", address: "contact@example.org" },
+      to: "u@example.org",
+    });
+    expect(service.status()).toBe("up");
+    expect(smtp.verify).not.toHaveBeenCalled();
+  });
+
+  it("signale un mot de passe révoqué, pas une adresse refusée", async () => {
+    const service = new EmailService();
+    smtp.verify.mockRejectedValue({ code: "EAUTH", responseCode: 535 });
+    expect(service.status()).toBe("unknown");
+    await new Promise(setImmediate);
+    expect(service.status()).toBe("down");
+    expect(smtp.verify).toHaveBeenCalledTimes(1);
+
+    const other = new EmailService();
+    smtp.sendMail.mockResolvedValueOnce({});
+    await other.send(message);
+    smtp.sendMail.mockRejectedValueOnce({ code: "EENVELOPE" });
+    await expect(other.send(message)).resolves.toMatchObject({
+      delivered: false,
+    });
+    expect(other.status()).toBe("up");
+  });
+});
 
 describe("EmailService", () => {
   const OLD_ENV = process.env;

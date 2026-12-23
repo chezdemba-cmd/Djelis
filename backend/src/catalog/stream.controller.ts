@@ -17,9 +17,6 @@ import { needsToken, volumePlayback } from "./volume-media";
 import { trustedCountry } from "./trusted-country";
 import { isKidsFriendly, visibleNow } from "./visibility";
 
-const SUPABASE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "media";
-// Durée de validité de l'URL signée renvoyée au lecteur (assez pour un long-métrage).
-const SIGNED_URL_TTL_SECONDS = 60 * 60 * 4;
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_PROGRESS_SECONDS = 86_400; // 24 h
@@ -287,94 +284,20 @@ export class StreamController {
       );
     }
 
-    return { signed_url: await this.signPlaybackUrl(mediaRef) };
+    return { signed_url: this.playbackUrl(mediaRef) };
   }
 
   /**
-   * Transforme la référence média stockée en URL de lecture à courte durée.
-   * - URL Supabase (publique ou signée) -> on ré-signe le chemin de l'objet.
-   * - Chemin d'objet nu ("media/xxx.mp4") -> on signe directement.
-   * - URL externe (échantillons de démo, autre CDN) -> renvoyée telle quelle.
+   * Fichier du volume : lien signé à courte durée. Média hébergé ailleurs :
+   * adresse renvoyée telle quelle. Toute autre référence est refusée.
    */
-  private async signPlaybackUrl(ref: string): Promise<string> {
-    const local = volumePlayback(ref);
-    if (local) return local;
-    const supabaseUrl = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    let objectPath: string | null = null;
-
-    if (/^https?:\/\//i.test(ref)) {
-      if (supabaseUrl && ref.startsWith(supabaseUrl)) {
-        const m = ref.match(
-          /\/object\/(?:public\/|sign\/|authenticated\/)?[^/]+\/(.+?)(?:\?|$)/
-        );
-        objectPath = m ? decodeURIComponent(m[1]) : null;
-      } else {
-        if (needsToken(ref)) {
-          throw new HttpException(
-            "Média indisponible",
-            HttpStatus.SERVICE_UNAVAILABLE
-          );
-        }
-        // Média hébergé ailleurs (échantillons) : rien à signer.
-        return ref;
-      }
-    } else {
-      objectPath = ref.replace(/^\/+/, "");
-    }
-
-    if (!objectPath) {
-      throw new HttpException(
-        "Référence média illisible",
-        HttpStatus.UNPROCESSABLE_ENTITY
-      );
-    }
-
-    if (!supabaseUrl || !serviceKey) {
-      throw new HttpException(
-        "Service de streaming temporairement indisponible",
-        HttpStatus.SERVICE_UNAVAILABLE
-      );
-    }
-
-    let res: Awaited<ReturnType<typeof fetch>>;
-    try {
-      res = await fetch(
-        `${supabaseUrl}/storage/v1/object/sign/${SUPABASE_BUCKET}/${objectPath}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${serviceKey}`,
-            apikey: serviceKey,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ expiresIn: SIGNED_URL_TTL_SECONDS }),
-        }
-      );
-    } catch {
-      throw new HttpException(
-        "Service de streaming temporairement indisponible",
-        HttpStatus.SERVICE_UNAVAILABLE
-      );
-    }
-
-    if (!res.ok) {
-      throw new HttpException(
-        "Service de streaming temporairement indisponible",
-        HttpStatus.SERVICE_UNAVAILABLE
-      );
-    }
-
-    const data = (await res.json().catch(() => ({}))) as { signedURL?: string };
-    if (!data?.signedURL) {
-      throw new HttpException(
-        "Service de streaming temporairement indisponible",
-        HttpStatus.SERVICE_UNAVAILABLE
-      );
-    }
-
-    // signedURL est relatif : /object/sign/media/<path>?token=<jwt>
-    return `${supabaseUrl}/storage/v1${data.signedURL}`;
+  private playbackUrl(ref: string): string {
+    const signed = volumePlayback(ref);
+    if (signed) return signed;
+    if (/^https?:\/\//i.test(ref) && !needsToken(ref)) return ref;
+    throw new HttpException(
+      "Média indisponible",
+      HttpStatus.SERVICE_UNAVAILABLE
+    );
   }
 }

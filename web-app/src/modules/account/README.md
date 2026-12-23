@@ -8,6 +8,8 @@ Les écrans publics de connexion et de récupération partagent la feuille de st
 
 Les deux interfaces de connexion par e-mail ouvrent `/forgot-password`. La réponse reste neutre pour les demandes acceptées. Le lien reçu ouvre `/reset-password` et un lien incomplet ou expiré permet de renouveler la demande. Ces pages sont exclues de l’indexation.
 
+L’inscription demande une adresse e-mail. La connexion par téléphone reste ouverte aux comptes existants. `/forgot-password` affiche aussi l’adresse de contact, pour les comptes sans e-mail et pendant une panne d’envoi.
+
 Entrée UI : index.js. Entrée données : data.js (deleteMyAccount). Les routes Next composent les pages.
 
 Les pages et la modale appellent une seule fois `login(token, refreshToken)` de `useSession()`. Le contexte attend la validation par `/api/auth/login` avant de publier le rôle. Le jeton d’accès reste en mémoire et les cookies HttpOnly persistent. Le renouvellement est commun aux appels concurrents de l’onglet. Depuis la racine, lancer `node --test web-app/test/auth-client.test.mjs` pour contrôler ce comportement.

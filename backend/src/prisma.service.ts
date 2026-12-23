@@ -30,7 +30,7 @@ export class PrismaService
 
   /**
    * Returns a Prisma Client extended with a transaction that sets PostgreSQL
-   * local config 'request.jwt.claims', mimicking Supabase Auth context.
+   * local config 'request.jwt.claims', read by the RLS policies.
    * This forces RLS policies to evaluate the user's ID.
    */
   withUser(userId: string) {

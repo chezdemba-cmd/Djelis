@@ -34,6 +34,18 @@ export class AuthService {
       );
     }
 
+    // Sans SMS, un compte par téléphone seul ne pourrait être ni vérifié ni
+    // récupéré : ne pas en créer.
+    if (
+      !dto.email &&
+      process.env.NODE_ENV === "production" &&
+      !this.sms.isConfigured()
+    ) {
+      throw new ServiceUnavailableException(
+        "L'inscription par téléphone est indisponible. Utilisez votre adresse e-mail."
+      );
+    }
+
     // Check if user already exists
     if (dto.email) {
       const existingEmail = await this.prisma.user.findUnique({
@@ -307,11 +319,15 @@ export class AuthService {
     // Older mobile accounts may use mixed case. Never pick an ambiguous match.
     const users = await this.prisma.user.findMany({
       where: { email: { equals: email, mode: "insensitive" }, isActive: true },
-      select: { id: true, email: true },
+      select: { id: true, email: true, passwordResetExpiresAt: true },
       take: 2,
     });
     const user = users.length === 1 ? users[0] : null;
-    if (user?.email) {
+    // Un seul e-mail par compte toutes les deux minutes : évite d'inonder une
+    // boîte et d'épuiser le quota d'envoi. La réponse reste identique.
+    const recent =
+      user?.passwordResetExpiresAt?.getTime() > Date.now() + 58 * 60 * 1000;
+    if (user?.email && !recent) {
       const token = crypto.randomBytes(32).toString("hex");
       const passwordResetTokenHash = crypto
         .createHash("sha256")

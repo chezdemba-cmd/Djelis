@@ -1,13 +1,21 @@
 import { PrismaClient, UserRole, ContentType, ContentFormat } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  // Données fictives et comptes de démonstration : base locale uniquement.
+  const host = new URL(process.env.DATABASE_URL || 'postgresql://absent').hostname;
+  if (process.env.NODE_ENV === 'production' || !['localhost', '127.0.0.1'].includes(host)) {
+    throw new Error('Ce jeu de démonstration est réservé à une base locale.');
+  }
   console.log('Seeding database with Djeli\'S mock data...');
 
   // 1. Create Admins & Users
-  const passwordHash = await bcrypt.hash('password123', 10);
+  const password = process.env.SEED_PASSWORD || randomBytes(12).toString('base64url');
+  const passwordHash = await bcrypt.hash(password, 12);
+  console.log(`Mot de passe des comptes de démonstration : ${password}`);
   
   const superadmin = await prisma.user.upsert({
     where: { email: 'chezdemba@gmail.com' },

@@ -28,7 +28,11 @@ Le dépôt possède un client web Next.js, une API NestJS et un client mobile Fl
 
 ## Publication pour Hostinger
 
-Sur un push vers `main` de `chezdemba-cmd/Djelis`, le job `hostinger-production` du workflow `.github/workflows/ci.yml` attend les contrôles de sécurité, du mobile, du web et de l’API. Il vérifie que le commit testé est encore en tête de `main`, puis avance la branche `hostinger-production` sans forcer. Seul ce job reçoit le droit d’écriture du contenu. L’image Docker de l’API est construite avec Node 24 avant la publication. L’audit npm reste informatif comme auparavant.
+Sur un push vers `main` de `chezdemba-cmd/Djelis`, le job `hostinger-production` du workflow `.github/workflows/ci.yml` attend les contrôles de sécurité, du mobile, du web et de l’API. Il vérifie que le commit testé est encore en tête de `main`, puis avance la branche `hostinger-production` sans forcer. Seul ce job reçoit le droit d’écriture du contenu. L’image Docker de l’API est construite avec Node 24 avant la publication. L’audit npm reste informatif et porte sur les dépendances livrées.
+
+L’image de l’API installe les versions de `backend/package-lock.json`. Après un changement de `backend/package.json`, le régénérer dans une copie isolée du dossier avec `npm install --package-lock-only --ignore-scripts`, sinon la construction échoue. L’image déclare un contrôle de santé sur `/api/v1/health/live`.
+
+Le workflow `surveillance.yml` contrôle environ toutes les 15 minutes le site, l’API, la base, la présence de titres et les certificats. Un échec déclenche l’e-mail GitHub du compte qui a modifié la planification en dernier, selon ses réglages de notification. GitHub suspend les planifications d’un dépôt public après 60 jours sans activité.
 
 Le contrôle des frontières est embarqué dans `web-app/scripts/check-boundaries.cjs`. Inclure les dépendances de développement pour compiler le web, notamment TypeScript. Le point d’entrée historique à la racine reste utilisable.
 
@@ -58,7 +62,7 @@ Les pages DjeliSon, recherche et favoris partagent le lecteur et la gestion des 
 | account | Connexion, inscription, vérification, réinitialisation, sélection de profil, compte, modale d'offres | modules/account/index.js ; data.js pour la suppression du compte | shared |
 | catalog | Choix audio/vidéo, catalogue, recherche, favoris, détail, lecteurs, progression, initiation de location | modules/catalog/index.js ; data.js | account pour la sélection de profil ; shared |
 | admin | Administration des contenus et indicateurs | modules/admin/index.js | shared |
-| shared | Session commune, transport d'authentification, configuration de lancement et client Supabase | fichiers nommés par responsabilité | React/Next et bibliothèques techniques ; aucun module |
+| shared | Session commune, transport d'authentification et configuration de lancement | fichiers nommés par responsabilité | React/Next et bibliothèques techniques ; aucun module |
 
 Les `page.js` migrés ne font que réexporter l'entrée publique du domaine. Le découpage par route de Next est conservé ; aucun chargement différé supplémentaire n'est introduit. Le layout conserve son état « Chargement... » pendant l'initialisation de session. Les composants de navigation appartiennent à `app/components`. Les feuilles globales et leurs références restent en place fonctionnellement ; le CSS admin réside dans son module.
 

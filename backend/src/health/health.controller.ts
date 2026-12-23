@@ -7,10 +7,14 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { PrismaService } from "../prisma.service";
+import { EmailService } from "../notifications/public";
 
 @Controller("health")
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly email: EmailService
+  ) {}
 
   /**
    * Liveness probe : le process répond. Ne touche à aucune dépendance.
@@ -29,7 +33,7 @@ export class HealthController {
    * instance non fonctionnelle.
    */
   @Get()
-  @Header("X-Djelis-Release", "2026-12-22.1")
+  @Header("X-Djelis-Release", "2026-12-23.1")
   async check() {
     const startedAt = Date.now();
     let database: "up" | "down" = "down";
@@ -43,6 +47,8 @@ export class HealthController {
     const body = {
       status: database === "up" ? "ok" : "degraded",
       database,
+      // Informatif : une panne d'e-mail ne rend pas l'API indisponible.
+      email: this.email.status(),
       latencyMs: Date.now() - startedAt,
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),

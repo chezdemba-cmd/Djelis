@@ -2,8 +2,6 @@ import { Module } from "@nestjs/common";
 import { CacheModule } from "@nestjs/cache-manager";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
-import { ServeStaticModule } from "@nestjs/serve-static";
-import { join } from "path";
 import Redis from "ioredis";
 import { createKeyv } from "@keyv/redis";
 import { RedisThrottlerStorage } from "./common/redis-throttler.storage";
@@ -43,10 +41,6 @@ import { PrismaModule } from "./prisma.module";
       throttlers: [{ ttl: 60000, limit: 100 }], // 100 req/min par route et par visiteur
       getTracker: throttleTracker,
       storage: throttlerStorage,
-    }),
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname, "..", "uploads"),
-      serveRoot: "/uploads",
     }),
     PrismaModule,
     AuthModule,

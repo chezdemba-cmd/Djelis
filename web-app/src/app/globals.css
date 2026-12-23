@@ -4238,10 +4238,8 @@ body:not(.mode-mobile):not(.mode-tv) .profile-container {
 
 /* Row & Hover Cards */
 .netflix-content-row {
-  margin: -100px 0 50px 0;
+  margin: 24px 0 50px;
   padding: 0 4%;
-  position: relative;
-  z-index: 20;
 }
 
 .netflix-row-title {

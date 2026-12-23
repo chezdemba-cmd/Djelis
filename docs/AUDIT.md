@@ -2,6 +2,24 @@
 
 Les quatre P1 et les quatre P2 de l’audit du 12 novembre sont traités dans le code au 21 décembre 2026. La validation des prestataires et les contrôles d’exploitation ci-dessous restent nécessaires avant une ouverture commerciale.
 
+## Corrections avant lancement du 23 décembre 2026
+
+| Constat | Correction |
+| --- | --- |
+| Récupération par e-mail indisponible en production (503) | Envoi automatique par SMTP dès que `SMTP_USER` et `SMTP_PASSWORD` sont définis. État visible dans `/health` et surveillé. |
+| Traces de l’ancien hébergeur de base | Client, dépendance, variables et scripts retirés. Les médias viennent uniquement du volume. |
+| Comptes par téléphone impossibles à récupérer | Inscription par e-mail uniquement, refus côté serveur sans SMS |
+| Mot de passe par défaut dans les scripts d’administration | Retiré. Les données de démonstration sont limitées à une base locale. |
+| Cinq failles élevées dans les dépendances livrées | Aucune faille élevée ou critique. Il reste des alertes modérées. |
+| Versions de l’API non figées dans l’image | `package-lock.json` propre au backend et `npm ci` |
+| Aucune alerte en cas de panne | Workflow `surveillance.yml` et contrôle de santé de l’image |
+| `unsafe-eval` autorisé sur le site | Limité au développement |
+| Rangée DjaaSoo superposée au bandeau sur mobile | Marge corrigée, vérifiée de 320 à 1280 px |
+
+Vérifications locales : 140 tests backend, 17 tests sur PostgreSQL 17, parcours Chromium, image Docker démarrée avec migrations, récupération complète d’un compte fictif par un e-mail reçu sur un serveur SMTP chiffré de test, et refus d’un lien déjà utilisé.
+
+Restent à la charge du propriétaire : mot de passe d’application Google dans Coolify, sauvegarde automatique hors du serveur, essai de retour arrière dans Coolify, appareils physiques, comptes marchands Wave et CinetPay, droits et liens des clips.
+
 ## Vérifications du 22 décembre 2026
 
 Les contrôles DjeliSon couvrent les cinq rubriques du web et de Flutter, la remise à zéro du filtre en changeant de rubrique, les titres interdits au profil Jeunesse et la distinction entre Concerts et Émissions dans Live. Les directs des tests utilisent des données fictives. Les huit fiches musicales existantes restent à classer par genre dans l’administration.

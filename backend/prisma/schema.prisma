@@ -178,7 +178,7 @@ model Content {
   bannerUrl        String?
   trailerCfId      String?
   // ID vidéo YouTube (11 caractères) pour un contenu gratuit/promo lu via
-  // l'embed YouTube. Mutuellement exclusif avec trailerCfId (stockage Supabase).
+  // l'embed YouTube. Mutuellement exclusif avec trailerCfId (fichier du serveur).
   youtubeId        String?
   type             ContentType
   format           ContentFormat

@@ -54,7 +54,7 @@ Le test sur l’archive téléchargée a vérifié les huit fichiers multimédia
 
 ## Transfert du 18 décembre 2026
 
-**Mise en production vérifiée le 18 décembre à 10 h 17 UTC.** Coolify a déployé le backend `7c4c84c` manuellement. L’API a confirmé au démarrage six fichiers vérifiés pour onze références distinctes. Les deux réponses catalogue, web et mobile, donnent dix pochettes sur dix sur `api.djelis.com`. Le catalogue d’accueil ne contient plus de lien Supabase. Les cinq images distinctes répondent en HTTP 200 et leurs empreintes SHA-256 sont identiques aux copies de la sauvegarde. Le site et la santé de l’API répondent en HTTP 200.
+**Mise en production vérifiée le 18 décembre à 10 h 17 UTC.** Coolify a déployé le backend `7c4c84c` manuellement. L’API a confirmé au démarrage six fichiers vérifiés pour onze références distinctes. Les deux réponses catalogue, web et mobile, donnent dix pochettes sur dix sur `api.djelis.com`. Le catalogue d’accueil ne contient plus de lien vers l’ancien hébergeur. Les cinq images distinctes répondent en HTTP 200 et leurs empreintes SHA-256 sont identiques aux copies de la sauvegarde. Le site et la santé de l’API répondent en HTTP 200.
 
 Dans Chrome, avec la session connectée, le titre « Depannage » a démarré dans le lecteur audio. Chrome a signalé la lecture audio avant la mise en pause. Le test peut avoir enregistré quelques secondes dans l’historique. La fiche premium n’expose aucun lien direct. En production, la demande de jeton sans session renvoie 401, la lecture non signée renvoie 403 et la route publique des pochettes renvoie 404 pour le MP4 et pour l’index.
 
@@ -64,7 +64,7 @@ La copie locale de restauration `.tools/djelis-migration/djelis-media-2026-12-18
 
 Le test local avec le vrai MP4 et un compte simulé a vérifié le SHA-256 du flux complet et la lecture partielle des 1 024 derniers octets. L’[exécution GitHub](https://github.com/chezdemba-cmd/Djelis/actions/runs/50196864799) a validé la compilation et les contrôles de sécurité. L’analyse statique mobile échoue encore.
 
-Coolify a monté le volume persistant du backend dans `/data/djelis-media`. Le transfert initial comprenait cinq images distinctes pour huit pochettes, le MP4 de 27 998 272 octets et l’index privé. Aux neuf URL importées de Supabase s’ajoutent les deux images de démonstration. Le serveur résout les références à la lecture sans réécriture SQL.
+Coolify a monté le volume persistant du backend dans `/data/djelis-media`. Le transfert initial comprenait cinq images distinctes pour huit pochettes, le MP4 de 27 998 272 octets et l’index privé. Aux neuf URL importées de l’ancien hébergeur s’ajoutent les deux images de démonstration. Le serveur résout les références à la lecture sans réécriture SQL.
 
 Le [correctif ciblé](https://github.com/chezdemba-cmd/Djelis/commit/7c4c84cf240ffe5cdc6426b57d2ff7a50d3ea0a0) ne contient aucun média ni export. Les tests HTTP locaux ont validé les refus de lecture anonyme, de signature fausse ou expirée, d’épisode étranger et de lecture premium sans droits hors lancement. Ils ont aussi validé une lecture partielle autorisée. Les contrôles de frontières, lint, compilation web et API et les 102 tests du backend local ont réussi.
 
@@ -80,7 +80,7 @@ La fiche du MP4 est de type AUDIO. Le mode de lancement permet son écoute à un
 | Tables du catalogue | Les huit tables correspondent au fichier préparé, avec 12 contenus, 5 épisodes, 2 catégories, 4 genres, 2 créateurs, 1 fiche partenaire sans coordonnées privées, 4 règles territoriales et 3 offres. |
 | Onze autres tables | Toutes les lignes sont inchangées. Un utilisateur actif, un profil, deux sessions, aucun compte privilégié. |
 | API publique | [Le compteur audio](https://api.djelis.com/api/v1/catalog/contents?type=AUDIO&limit=1) et [l’accueil](https://api.djelis.com/api/v1/catalog/home) renvoient chacun 10 titres audio. Les deux vidéos restent masquées par le mode de lancement. La base répond au test de santé. |
-| Médias | Sept titres ont une référence YouTube. Les deux MP3 de démonstration utilisés en repli répondent en HTTP 200. Huit vignettes et un MP4 pointent toujours sur le projet Supabase en pause lors du dernier contrôle. Les fichiers correspondants sont vérifiés en local et restent à transférer. |
+| Médias | Sept titres ont une référence YouTube. Les deux MP3 de démonstration utilisés en repli répondent en HTTP 200. Huit vignettes et un MP4 pointent toujours sur le projet de l’ancien hébergeur en pause lors du dernier contrôle. Les fichiers correspondants sont vérifiés en local et restent à transférer. |
 
 L’import SQL ne déplace pas les fichiers multimédias. Ne pas rejouer le fichier sur la base remplie. Les notes suivantes retracent les étapes antérieures.
 
@@ -91,7 +91,7 @@ Avant l’import, Coolify a créé une sauvegarde de la base `djelis` du service
 - Les 19 blocs de données du fichier PostgreSQL ont été identifiés et décompressés. La cible contenait un compte actif, un profil, deux sessions, trois migrations et zéro contenu. Une base locale éphémère a été construite avec le schéma des migrations et les lignes du compte, du profil et des sessions. Ce contrôle ne remplace pas un test de restauration intégrale du fichier `.dmp` sur PostgreSQL 17.
 - L’archive source comporte deux superadministrateurs et un partenaire. Les trois adresses figurent dans les scripts d’initialisation. Une adresse superadministrateur correspond au compte utilisateur actif de destination, avec un autre identifiant. Ne pas déduire une identité ni transférer les droits à partir de cette seule correspondance. Les deux profils associés à cet ancien compte portent les quatre éléments d’historique.
 - La simulation d’import du catalogue seul a inséré 12 contenus dont 10 audios actifs, 2 catégories, 4 genres, 1 partenaire sans coordonnées privées, 2 créateurs, 5 épisodes, 4 règles territoriales et 3 offres. La vérification a confirmé que les données du compte, du profil et des sessions de la cible étaient inchangées. Un deuxième import a été refusé.
-- Huit images décodées et un MP4 contenant des pistes audio et vidéo couvrent les dix références Supabase des fiches et épisodes. Le dixième objet de stockage, un fichier de quatre octets sans référence, reste dans le ZIP original. Les quatre fiches de démonstration utilisent d’autres adresses d’images. La lecture en ligne reste à tester.
+- Huit images décodées et un MP4 contenant des pistes audio et vidéo couvrent les dix références de l’ancien hébergeur des fiches et épisodes. Le dixième objet de stockage, un fichier de quatre octets sans référence, reste dans le ZIP original. Les quatre fiches de démonstration utilisent d’autres adresses d’images. La lecture en ligne reste à tester.
 - Les fichiers de travail privés se trouvent sous `.tools/djelis-migration/`, hors de Git. Le fichier `catalogue-seul.sql` conserve les URL source. Les médias sont dans `media/`. Le remplacement des objets existants est resté désactivé dans [Coolify](https://coolify.io/docs/databases/restore).
 
 ## Mise à jour après intervention du 17 décembre
@@ -108,10 +108,10 @@ Une protection complémentaire dans la copie locale de `web-app/next.config.mjs`
 
 ### Avant la reprise des données
 
-- Le projet Supabase **Djeli’S Streaming** correspond à l’identifiant du ZIP. Il est en pause. Le tableau de bord indique que les données et le stockage sont conservés et que la reprise est possible jusqu’au 23 novembre 2027. Le projet est resté en pause.
+- Le projet de l’ancien hébergeur **Djeli’S Streaming** correspond à l’identifiant du ZIP. Il est en pause. Le tableau de bord indique que les données et le stockage sont conservés et que la reprise est possible jusqu’au 23 novembre 2027. Le projet est resté en pause.
 - Coolify indique zéro planification et zéro exécution de sauvegarde sur `djelis-db`. Cela ne renseigne pas sur les sauvegardes éventuelles du VPS. Aucune restauration ni modification manuelle des données n’a été effectuée.
 - Confirmer que l’API utilise bien la base attendue avant d’importer. Créer une sauvegarde vérifiable de la cible. Comparer les sources en environnement isolé et conserver les relations entre catégories, genres, créateurs, partenaires, contenus, épisodes et territoires. Ne pas importer les sessions de l’ancienne base.
-- Les noms `RESEND_API_KEY`, `EMAIL_FROM`, `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` ne figurent pas dans les variables de production visibles de l’API Coolify. Vérifier les autres sources de configuration et la destination du stockage avant d’activer l’envoi ou les médias. Aucun secret n’a été copié.
+- Les noms `RESEND_API_KEY`, `EMAIL_FROM`, celles de l’ancien stockage ne figurent pas dans les variables de production visibles de l’API Coolify. Vérifier les autres sources de configuration et la destination du stockage avant d’activer l’envoi ou les médias. Aucun secret n’a été copié.
 - Une connexion avec un compte réel, la réception d’un e-mail et la lecture d’un média restent à tester.
 
 ## Constat initial avant intervention
@@ -148,22 +148,22 @@ Reconstruire et redéployer le service web. Un redémarrage seul conserve l’an
 
 Le [compteur public des audios](https://api.djelis.com/api/v1/catalog/contents?type=AUDIO&limit=1) indique `meta.total = 0`. Le flux d’accueil contient aussi zéro audio. Le mode de lancement masque les vidéos et laisse passer les audios actifs. Le test de santé exécute `SELECT 1`, ce qui ne permet pas de reconnaître la base utilisée. Le [client web](https://github.com/chezdemba-cmd/Djelis/blob/1fcc113b32f6199a38bd00e6c0885ac9301fd455/web-app/src/data/catalog.js) peut afficher des exemples lorsque l’API échoue ou renvoie une liste vide.
 
-Le dossier local `Téléchargements/DjelisSauvegardes Supabase 2026-12-16` contient deux archives. Le nom du fichier SQL compressé indique **le 19 octobre 2026**, même si le téléchargement date du 16 décembre. Il faut vérifier si des données plus récentes existent.
+Le dossier local `Téléchargements` contient deux archives. Le nom du fichier SQL compressé indique **le 19 octobre 2026**, même si le téléchargement date du 16 décembre. Il faut vérifier si des données plus récentes existent.
 
 | Élément examiné sans restauration | Résultat |
 |---|---|
 | Export PostgreSQL | 10 audios actifs, 2 vidéos actives, 3 comptes et 4 profils |
 | Médias | 10 objets dont les chemins et tailles correspondent au ZIP, 8 PNG, 1 JPG et 1 MP4 |
 | Sources des audios | 7 références YouTube, 1 référence média directe, 2 fiches sans l’une ni l’autre |
-| Images | 8 des 10 vignettes audio pointent vers le projet Supabase de l’archive |
+| Images | 8 des 10 vignettes audio pointent vers le projet de l’ancien hébergeur de l’archive |
 | Historique Prisma | Les trois migrations enregistrées correspondent aux trois migrations locales |
 
-Le projet Supabase nommé dans `LAUNCH.md` diffère de celui de l’archive. Les noms et les tailles concordent entre l’export et le ZIP, mais la lecture des médias reste à tester. Rien ne permet de conclure à une perte définitive de données.
+Le projet de l’ancien hébergeur nommé dans `LAUNCH.md` diffère de celui de l’archive. Les noms et les tailles concordent entre l’export et le ZIP, mais la lecture des médias reste à tester. Rien ne permet de conclure à une perte définitive de données.
 
 **Ordre de reprise recommandé**
 
 1. Sauvegarder la base actuellement utilisée et le stockage avant toute opération d’écriture. Conserver aussi les archives originales en lieu privé. L’export contient des comptes et des sessions.
-2. Dans le service API, comparer les projets, bases et schémas ciblés par `DATABASE_URL` et `DIRECT_URL`. Les hôtes de connexion directe et mutualisée peuvent différer. Vérifier également `SUPABASE_URL` et le bucket `media`, sans partager les secrets.
+2. Dans le service API, comparer les projets, bases et schémas ciblés par `DATABASE_URL` et `DIRECT_URL`. Les hôtes de connexion directe et mutualisée peuvent différer. Vérifier également l’ancien stockage, sans partager les secrets.
 3. Comparer les compteurs sur la source et la cible avec cette requête en lecture seule.
 
    ```sql

@@ -1,0 +1,43 @@
+name: Surveillance du site
+
+# GitHub prévient par e-mail en cas d'échec d'une exécution planifiée.
+# Les horaires sont indicatifs : GitHub peut retarder une exécution.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: surveillance
+  cancel-in-progress: true
+
+jobs:
+  production:
+    if: github.repository == 'chezdemba-cmd/Djelis'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Contrôler le site, l'API, la base, les e-mails, le catalogue et les certificats
+        shell: bash
+        run: |
+          failed=0
+          report() { echo "::error::$1"; failed=1; }
+          # Trois essais : une coupure de quelques secondes ne déclenche rien.
+          get() { curl -fsS --retry 2 --retry-delay 20 --retry-all-errors --max-time 20 "$1"; }
+
+          for path in / /login /djelison; do
+            get "https://djelis.com$path" > /dev/null || report "Site indisponible : $path"
+          done
+          health=$(get https://api.djelis.com/api/v1/health) || health='{}'
+          jq -e '.database == "up"' <<< "$health" > /dev/null || report "API ou base de données indisponible"
+          jq -e '.email != "down"' <<< "$health" > /dev/null || report "Envoi des e-mails refusé : vérifier SMTP_PASSWORD"
+          get https://api.djelis.com/api/v1/catalog/home | jq -e '.djelison.contents | length > 0' > /dev/null \
+            || report "Catalogue DjeliSon vide ou indisponible"
+          for host in djelis.com api.djelis.com; do
+            echo | openssl s_client -connect "$host:443" -servername "$host" 2> /dev/null \
+              | openssl x509 -noout -checkend 1209600 > /dev/null \
+              || report "Certificat HTTPS de $host absent ou expiré dans moins de 14 jours"
+          done
+          exit "$failed"

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/shared/config/contact";
 import "@/modules/account/login.css";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
@@ -71,6 +72,11 @@ export default function ForgotPasswordPage() {
             </button>
           </form>
         )}
+        <p className="login-subtitle" style={{ marginTop: 20 }}>
+          Compte créé avec un numéro de téléphone, ou adresse e-mail perdue ? Écrivez à{" "}
+          <a className="login-link-gold" style={{ marginLeft: 0 }} href={`mailto:${CONTACT_EMAIL}?subject=Mot%20de%20passe%20oubli%C3%A9`}>{CONTACT_EMAIL}</a>
+          . N’envoyez jamais votre mot de passe.
+        </p>
         <div className="login-footer">
           <Link href="/login" className="login-link-gold">Retour à la connexion</Link>
         </div>
